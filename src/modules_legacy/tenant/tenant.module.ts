@@ -3,7 +3,7 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 
 import { TenantController } from './tenant.controller.ts';
 import { TenantService } from './tenant.service.ts';
-import { tenantDataSource } from './tenant-ormconfig.ts';
+import {tenantDataSource} from "../../tenants-orm.config.ts";
 
 @Module({})
 export class TenantModule {

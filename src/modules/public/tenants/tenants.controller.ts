@@ -9,7 +9,6 @@ export class TenantsController {
 
   @Post()
   create(@Body() createTenantDto: CreateTenantDto): Promise<Tenant> {
-    console.log('DTO', createTenantDto)
     return this.tenantsService.create(createTenantDto);
   }
 

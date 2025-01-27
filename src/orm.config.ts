@@ -29,7 +29,7 @@ export const publicDataSourceOptions: DataSourceOptions = {
   namingStrategy: new SnakeNamingStrategy(),
   logging: true,
   entities: ['src/modules/public/**/*.entity{.ts,.js}'],
-  migrations: ['src/migrations/public/*{.ts,.js}'],
+  migrations: ['src/migrations/public/**/*{.ts,.js}'],
 }
 
 export const publicDataSource = new DataSource(publicDataSourceOptions);

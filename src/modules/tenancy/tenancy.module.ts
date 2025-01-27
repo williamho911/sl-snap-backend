@@ -1,6 +1,5 @@
 import { Global, Module, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
-import { Request as ExpressRequest } from 'express';
 import { getTenantConnection } from './tenancy.utils';
 
 import { CONNECTION } from './tenancy.symbols';
@@ -15,7 +14,7 @@ import { CONNECTION } from './tenancy.symbols';
 const connectionFactory = {
   provide: CONNECTION,
   scope: Scope.REQUEST,
-  useFactory: (request: ExpressRequest) => {
+  useFactory: (request: any) => {
     const { tenantId } = request;
 
     if (tenantId) {
