@@ -1,9 +1,9 @@
-import { Order } from '../../constants/order.ts';
+import { Order } from '../../constants/order';
 import {
   EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../decorators/field.decorators.ts';
+} from '../../decorators/field.decorators';
 
 export class PageOptionsDto {
   @EnumFieldOptional(() => Order, {

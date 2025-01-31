@@ -1,8 +1,8 @@
 import {
   BooleanField,
   NumberField,
-} from '../../decorators/field.decorators.ts';
-import type { PageOptionsDto } from './page-options.dto.ts';
+} from '../../decorators/field.decorators';
+import type { PageOptionsDto } from './page-options.dto';
 
 interface IPageMetaDtoParameters {
   pageOptionsDto: PageOptionsDto;

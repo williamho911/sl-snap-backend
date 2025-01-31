@@ -1,8 +1,9 @@
-import { AbstractEntity } from '../../../abstract.entity';
 import { Column, Entity } from 'typeorm';
 
-@Entity({ name: 'tenants'})
-export class Tenant extends AbstractEntity {
-  @Column()
+import { Base } from '../../../common/entities/abstract.entity';
+
+@Entity({ name: 'tenants' })
+export class Tenant extends Base {
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   name!: string;
 }

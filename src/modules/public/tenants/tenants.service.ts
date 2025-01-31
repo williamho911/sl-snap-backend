@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+
+import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Tenant } from './tenant.entity';
-import { getTenantConnection } from '../../tenancy/tenancy.utils';
 
 @Injectable()
 export class TenantsService {
@@ -19,16 +20,15 @@ export class TenantsService {
     tenant = await this.tenantsRepository.save(tenant);
 
     // Create a new schema for the tenant
-    const schemaName = `tenant_${tenant.id}`;
+    const schemaName = `tenant_${tenant.name}`;
     await this.dataSource.query(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
 
     // Initialize the tenant connection and run migrations
-    const tenantedConnection = await getTenantConnection(`${tenant.id}`);
-    await tenantedConnection.initialize();
+    const tenantedConnection = await getTenantConnection(tenant.name);
     await tenantedConnection.runMigrations();
     await tenantedConnection.destroy();
 
-    return tenant
+    return tenant;
   }
 
   async findAll(): Promise<Tenant[]> {

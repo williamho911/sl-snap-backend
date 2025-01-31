@@ -1,23 +1,23 @@
+import { NestFactory, Reflector } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ExpressAdapter } from '@nestjs/platform-express';
+import { initializeTransactionalContext } from 'typeorm-transactional';
+import { AppModule } from './app.module';
+import { SharedModule } from './shared/shared.module';
+import { ApiConfigService } from './shared/services/api-config.service';
+import { setupSwagger } from './setup-swagger';
+import { tenancyMiddleware } from './modules/tenancy/tenancy.middleware';
+import helmet from 'helmet';
+import compression from 'compression';
+import morgan from 'morgan';
+import { HttpExceptionFilter } from './filters/bad-request.filter';
+import { QueryFailedFilter } from './filters/query-failed.filter';
 import {
   ClassSerializerInterceptor,
   HttpStatus,
   UnprocessableEntityException,
   ValidationPipe,
 } from '@nestjs/common';
-import { NestFactory, Reflector } from '@nestjs/core';
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ExpressAdapter } from '@nestjs/platform-express';
-import compression from 'compression';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import { initializeTransactionalContext } from 'typeorm-transactional';
-
-import { AppModule } from './app.module.ts';
-import { HttpExceptionFilter } from './filters/bad-request.filter.ts';
-import { QueryFailedFilter } from './filters/query-failed.filter.ts';
-import { setupSwagger } from './setup-swagger.ts';
-import { ApiConfigService } from './shared/services/api-config.service.ts';
-import { SharedModule } from './shared/shared.module.ts';
 
 export async function bootstrap(): Promise<NestExpressApplication> {
   initializeTransactionalContext();
@@ -26,6 +26,7 @@ export async function bootstrap(): Promise<NestExpressApplication> {
     new ExpressAdapter(),
     { cors: true },
   );
+  app.use(tenancyMiddleware); // resolve tenant for scoping schema based DB connection
   app.enable('trust proxy'); // only if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
   app.use(helmet());
   app.setGlobalPrefix('/api');
@@ -40,9 +41,7 @@ export async function bootstrap(): Promise<NestExpressApplication> {
     new QueryFailedFilter(reflector),
   );
 
-  app.useGlobalInterceptors(
-    new ClassSerializerInterceptor(reflector)
-  );
+  app.useGlobalInterceptors(new ClassSerializerInterceptor(reflector));
 
   app.useGlobalPipes(
     new ValidationPipe({

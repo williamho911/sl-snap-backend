@@ -1,4 +1,5 @@
-import { Reflector } from '@nestjs/core';
+import { SetMetadata } from '@nestjs/common';
+import { RoleName } from '../modules/tenant/user/users.constant';
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
-export const Roles = Reflector.createDecorator<string[]>();
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: RoleName[]) => SetMetadata(ROLES_KEY, roles);

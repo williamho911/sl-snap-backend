@@ -2,7 +2,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { plainToInstance } from 'class-transformer';
 import { firstValueFrom } from 'rxjs';
 
-import { PageTypeException } from '../exceptions/page-type.exception.ts';
+import { PageTypeException } from '../exceptions/page-type.exception';
 import type { Constructor } from '../types.ts';
 import type { PageDto } from './dto/page.dto.ts';
 import type { PageMetaDto } from './dto/page-meta.dto.ts';

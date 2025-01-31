@@ -3,7 +3,7 @@ import { applyDecorators } from '@nestjs/common';
 import type { ApiResponseOptions } from '@nestjs/swagger';
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
 
-import { PageDto } from '../common/dto/page.dto.ts';
+import { PageDto } from '../common/dto/page.dto';
 
 export function ApiPageResponse<T extends Type>(options: {
   type: T;

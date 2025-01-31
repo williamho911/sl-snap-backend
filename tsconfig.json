@@ -1,3 +1,41 @@
+//{
+//  "compilerOptions": {
+//    "module": "commonjs",
+//    "lib": ["esnext"],
+//        "moduleResolution": "Node",
+//    "declaration": true,
+//    "removeComments": true,
+//    "emitDecoratorMetadata": true,
+//    "experimentalDecorators": true,
+//    "allowSyntheticDefaultImports": true,
+//    "target": "ES2021",
+//    "sourceMap": true,
+//    "outDir": "./dist",
+//    "baseUrl": "./",
+//    "incremental": true,
+//    "skipLibCheck": true,
+//    "strictNullChecks": false,
+//    "noImplicitAny": false,
+//    "strictBindCallApply": false,
+//    "forceConsistentCasingInFileNames": false,
+//    "noFallthroughCasesInSwitch": false,
+//    "resolveJsonModule": true,
+//    "alwaysStrict": true,
+//    "esModuleInterop": true,
+//    "isolatedModules": true,
+//    "noEmit": true,
+//    "noImplicitOverride": false,
+//    "noImplicitThis": true,
+//    "noUncheckedIndexedAccess": true,
+//    "strict": false,
+//    "strictFunctionTypes": true,
+//    "paths": {
+//      "lib/*": ["src/*"]
+//    },
+//  }
+//}
+
+
 {
   "compilerOptions": {
     "module": "ES2022",
@@ -7,7 +45,7 @@
     "noImplicitAny": true,
     "removeComments": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true,
+    "allowImportingTsExtensions": false,
     "noEmit": true,
     "importHelpers": true,
     "allowSyntheticDefaultImports": true,
@@ -24,7 +62,7 @@
 //    "noPropertyAccessFromIndexSignature": true,
     "noUnusedParameters": true,
     "noUnusedLocals": true,
-    "strictPropertyInitialization": true,
+    "strictPropertyInitialization": false,
     "target": "ES2022",
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true,
@@ -36,6 +74,9 @@
     "strict": true,
     "strictNullChecks": true
   },
+//      "paths": {
+//        "lib/*": ["src/*"]
+//      },
   "ts-node": {
     "experimentalSpecifierResolution": "node",
     "transpileOnly": true,

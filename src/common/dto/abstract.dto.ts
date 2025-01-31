@@ -1,5 +1,5 @@
-import { DateField, UUIDField } from '../../decorators/field.decorators.ts';
-import type { AbstractEntity } from '../abstract.entity.ts';
+import { DateField, UUIDField } from '../../decorators/field.decorators';
+import type { AbstractEntity } from '../abstract.entity';
 
 export class AbstractDto {
   @UUIDField()

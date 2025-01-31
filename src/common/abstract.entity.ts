@@ -4,9 +4,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-import type {
-  AbstractDto,
-} from './dto/abstract.dto.ts';
+import type { AbstractDto } from './dto/abstract.dto.ts';
 
 export abstract class AbstractEntity<
   DTO extends AbstractDto = AbstractDto,

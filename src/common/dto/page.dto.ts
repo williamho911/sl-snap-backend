@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import { ClassField } from '../../decorators/field.decorators.ts';
-import { PageMetaDto } from './page-meta.dto.ts';
+import { ClassField } from '../../decorators/field.decorators';
+import { PageMetaDto } from './page-meta.dto';
 
 export class PageDto<T> {
   @ApiProperty({ isArray: true })

@@ -6,8 +6,8 @@ import type {
 import { Injectable, UseInterceptors } from '@nestjs/common';
 import { Request } from 'express';
 
-import { LanguageCode } from '../constants/language-code.ts';
-import { ContextProvider } from '../providers/context.provider.ts';
+import { LanguageCode } from '../constants/language-code';
+import { ContextProvider } from '../providers/context.provider';
 
 @Injectable()
 export class LanguageInterceptor implements NestInterceptor {
@@ -17,7 +17,6 @@ export class LanguageInterceptor implements NestInterceptor {
       'x-language-code'
     ] as LanguageCode;
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (LanguageCode[language]) {
       ContextProvider.setLanguage(language);
     }

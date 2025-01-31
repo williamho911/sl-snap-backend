@@ -1,8 +1,8 @@
 import { Global, Module, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
-import { getTenantConnection } from './tenancy.utils';
 
 import { CONNECTION } from './tenancy.symbols';
+import { getTenantConnection } from './tenancy.utils';
 
 /**
  * Note that because of Scope Hierarchy, all injectors of this
