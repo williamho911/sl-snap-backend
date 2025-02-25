@@ -64,7 +64,7 @@ export class RedisService {
     return this.client.ping(message);
   }
 
-  async validate(key: string, value: string): Promise<boolean> {
+  async validateToken(key: string, value: string): Promise<boolean> {
     const storedValue = await this.client.get(key);
     return storedValue === `"${value}"`;
   }

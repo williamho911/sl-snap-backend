@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { UsersModule } from '../user/users.module';
 import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { RedisModule } from '../../../redis/redis.module';
+import { ApiConfigService } from '../../../shared/services/api-config.service';
+import { SharedModule } from '../../../shared/shared.module';
 
 @Module({
   imports: [
@@ -13,17 +15,15 @@ import { RedisModule } from '../../../redis/redis.module';
     PassportModule,
     UsersModule,
     RedisModule,
+    SharedModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: () => {
-        // const { jwt } = configService.getConfig().auth
-
+      inject: [ApiConfigService],
+      useFactory: (configService: ApiConfigService) => {
         return {
-          secret: 'secretKey',
+          secret: configService.authConfig.jwtSecret,
           signOptions: {
-            // expiresIn: jwt.absoluteLifetime,
-            expiresIn: '1m',
+            expiresIn: configService.authConfig.jwtAbsoluteExpirationTime,
           },
         };
       },

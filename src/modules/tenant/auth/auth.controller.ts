@@ -15,6 +15,8 @@ import { AuthService } from './auth.service';
 import { ActiveUser } from '../../../common/decorators/active-user.decorator';
 import { RoleName } from '../user/users.constant';
 import { Roles } from '../../../decorators/roles.decorator';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { Tenant } from '../../public/tenants/tenant.entity';
 
 @Controller('auth')
 @UseInterceptors(ClassSerializerInterceptor)
@@ -28,8 +30,48 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Public()
   @Post('sign-in')
-  signIn(@Body() signInDto: SignInDto): Promise<{ accessToken: string }> {
+  signIn(
+    @Body() signInDto: SignInDto,
+  ): Promise<{ ref: string; tenant?: Tenant }> {
     return this.authService.signIn(signInDto);
+  }
+
+  @ApiBadRequestResponse({
+    description: 'Return errors for invalid OTP',
+  })
+  @ApiOkResponse({ description: 'OTP have verified successfully' })
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  @Post('verify-otp')
+  verifyOTP(@Body() payload: VerifyOtpDto): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    expiresAt: number;
+    tenant: any;
+  }> {
+    return this.authService.validateUserOTP(payload);
+  }
+
+  @ApiOkResponse({ description: 'User has been successfully signed out' })
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  @Post('sign-out')
+  async signOut(@Body() payload: { userId: string }) {
+    await this.authService.signOut(payload.userId);
+    return true;
+  }
+
+  @ApiBadRequestResponse({
+    description: 'Return errors for invalid refresh token',
+  })
+  @ApiOkResponse({ description: 'User token has been refreshed' })
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  @Post('refreshAccessToken')
+  refresh(
+    @Body('refreshToken') refreshToken: string,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    return this.authService.refresh(refreshToken);
   }
 
   @Get('protected')
@@ -37,15 +79,4 @@ export class AuthController {
   getUserInfo(@ActiveUser('id') userId: string) {
     return userId;
   }
-
-  // @Post()
-  // @ApiCreatedResponse({ description: 'User successfully signed in' })
-  // @ApiUnauthorizedResponse({
-  //   description: 'Invalid and/or missing credentials',
-  // })
-  // signin(@Request() req: any): SignInResponse {
-  //   return {
-  //     accessToken: req.user.accessToken,
-  //   };
-  // }
 }

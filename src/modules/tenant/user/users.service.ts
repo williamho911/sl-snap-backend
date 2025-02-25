@@ -1,23 +1,92 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Connection, Repository } from 'typeorm';
+import { Connection, IsNull, Repository } from 'typeorm';
 
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
-import { User } from './entities/user.entity';
 import { UserNotFoundException } from '../../../exceptions/user-not-found.exception';
+import { User, UserOTP, UserTenant } from './entities/user-otp.entity';
+import { VerifyOtpDto } from '../auth/dto/verify-otp.dto';
+import { UserInviteDto } from './dto/invite-user.dto';
+import { UserInvite } from './entities/user-invite.entity';
+import { EncryptionService } from '../../../shared/services/encryption.service';
+import { ContextProvider } from '../../../providers/context.provider';
+import {
+  InvalidEmailVerificationTokenException,
+  InvalidOTPException,
+} from './users.error';
+import { UserEmailNotFoundException } from '../auth/auth.error';
+import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
+import { RoleName } from './users.constant';
+import { tenantCMRS } from '../../../common/constants';
 
 @Injectable()
 export class UsersService {
+  private readonly connection: Connection;
   private readonly usersRepository: Repository<User>;
+  private readonly userOTPRepository: Repository<UserOTP>;
+  private readonly userInviteRepository: Repository<UserInvite>;
 
-  constructor(@Inject(CONNECTION) connection: Connection) {
+  constructor(
+    @Inject(CONNECTION) connection: Connection,
+    private readonly encryptionService: EncryptionService,
+  ) {
+    this.connection = connection;
     this.usersRepository = connection.getRepository(User);
+    this.userOTPRepository = connection.getRepository(UserOTP);
+    this.userInviteRepository = connection.getRepository(UserInvite);
   }
 
   async findAll(): Promise<User[]> {
-    return this.usersRepository.find();
+    return this.usersRepository.find({ order: { createdAt: 'desc' } });
+  }
+
+  async findOneByIdOrFail(id: string): Promise<User> {
+    const item = await this.usersRepository.findOne({
+      where: {
+        id,
+      },
+    });
+
+    if (item) {
+      return item;
+    }
+
+    throw new UserNotFoundException();
+  }
+
+  async verifyEmail(token: string): Promise<string> {
+    const userInvite = await this.userInviteRepository.findOne({
+      where: { token },
+      relations: ['user'],
+    });
+
+    if (!userInvite) {
+      throw new InvalidEmailVerificationTokenException();
+    }
+
+    userInvite.user.isEmailConfirmed = true;
+    userInvite.isUsed = true;
+    await this.userInviteRepository.save(userInvite);
+
+    return userInvite.user.email;
   }
 
   async findOneByEmailOrFail(email: string): Promise<User> {
+    const item = await this.usersRepository.findOne({
+      where: {
+        email,
+        isEmailConfirmed: true,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (item) {
+      return item;
+    }
+
+    throw new UserEmailNotFoundException();
+  }
+
+  async findOneByEmail(email: string): Promise<User | null> {
     const item = await this.usersRepository.findOne({
       where: {
         email,
@@ -28,6 +97,76 @@ export class UsersService {
       return item;
     }
 
-    throw new UserNotFoundException();
+    return null;
+  }
+
+  async verifyUserOTP(verifyOtp: VerifyOtpDto): Promise<User> {
+    const { code, ref } = verifyOtp;
+    const userOTP = await this.userOTPRepository.findOne({
+      where: { code, isUsed: false, id: ref },
+      relations: ['user'],
+    });
+
+    if (userOTP && userOTP.isValid()) {
+      await this.userOTPRepository.update({ id: userOTP.id }, { isUsed: true });
+      return userOTP.user;
+    }
+
+    throw new InvalidOTPException();
+  }
+
+  async createOTP(user: User): Promise<UserOTP> {
+    const userOTP = UserOTP.createSignInOTP(user);
+    return await this.userOTPRepository.save(userOTP);
+  }
+
+  async createUserInvite(userInvite: UserInviteDto) {
+    const { email, role } = userInvite;
+    const user = new User();
+    user.role = role;
+    user.email = email;
+    const tenantSet = new Set(userInvite.tenants);
+    tenantSet.add(tenantCMRS);
+
+    if (tenantSet.size) {
+      user.userTenants = [...tenantSet].map((tenantSlug) =>
+        UserTenant.create({ tenantSlug }),
+      );
+    }
+
+    await this.connection.transaction(async (entityManager) => {
+      const userCreated = await entityManager.save(User, user);
+      const userInviteCreated = UserInvite.createUserInvite(userCreated);
+      const message = {
+        tenant: ContextProvider.getTenantNameSpace(),
+        email: email,
+        userId: userCreated.id,
+      };
+      const token = this.encryptionService.encrypt(message);
+      userInviteCreated.token = encodeURIComponent(token);
+      await entityManager.save(UserInvite, userInviteCreated);
+    });
+  }
+
+  async getUserTenants(activeUser: ActiveUserData) {
+    if (activeUser.role === RoleName.Superuser) {
+      return await this.connection.query(
+        `SELECT id, name, slug FROM public.tenants`,
+      );
+    }
+
+    const userTenants: { slug: string }[] = await this.connection.query(
+      `SELECT tenant_slug AS slug FROM tenant_cmrs.user_tenants WHERE user_id = $1`,
+      [activeUser.id],
+    );
+
+    if (userTenants.length > 0) {
+      return await this.connection.query(
+        `SELECT id, name, slug FROM public.tenants WHERE slug = ANY($1)`,
+        [userTenants.map(({ slug }) => slug)],
+      );
+    }
+
+    return [];
   }
 }

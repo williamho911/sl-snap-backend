@@ -17,6 +17,7 @@ export class TenantsService {
   async create(createTenantDto: CreateTenantDto): Promise<Tenant> {
     let tenant = new Tenant();
     tenant.name = createTenantDto.name;
+    tenant.slug = createTenantDto.name;
     tenant = await this.tenantsRepository.save(tenant);
 
     // Create a new schema for the tenant
@@ -34,4 +35,12 @@ export class TenantsService {
   async findAll(): Promise<Tenant[]> {
     return this.tenantsRepository.find();
   }
+
+  // async getUserTenants(activeUser: ActiveUserData) {
+  //   return this.tenantsRepository.find({
+  //     where: {
+  //
+  //     }
+  //   })
+  // }
 }

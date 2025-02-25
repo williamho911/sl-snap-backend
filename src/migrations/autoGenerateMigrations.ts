@@ -13,7 +13,7 @@ import connectionConfig, { tenantConnectionConfig } from '../connection';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
-const defaultSchema = 'tenant_admin';
+const defaultSchema = 'tenant_cmrs';
 
 if (process.argv.length < 2) {
   console.log('Please choose either public or tenant');

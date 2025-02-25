@@ -1,5 +1,5 @@
-import { User } from '../user/entities/user.entity';
 import { RoleName } from '../user/users.constant';
+import { User } from '../user/entities/user-otp.entity';
 
 export class RegisterUserBody {}
 

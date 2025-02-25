@@ -3,6 +3,7 @@ import { REQUEST } from '@nestjs/core';
 
 import { CONNECTION } from './tenancy.symbols';
 import { getTenantConnection } from './tenancy.utils';
+import { ContextProvider } from '../../providers/context.provider';
 
 /**
  * Note that because of Scope Hierarchy, all injectors of this
@@ -18,6 +19,8 @@ const connectionFactory = {
     const { tenantId } = request;
 
     if (tenantId) {
+      console.log('******Tenant Connection*******', tenantId);
+      ContextProvider.setTenantNameSpace(tenantId);
       return getTenantConnection(tenantId);
     }
 

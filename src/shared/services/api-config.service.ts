@@ -115,6 +115,12 @@ export class ApiConfigService {
     };
   }
 
+  get encryptionConfig() {
+    return {
+      secretKey: 'super-secret',
+    };
+  }
+
   get documentationEnabled(): boolean {
     return this.getBoolean('ENABLE_DOCUMENTATION');
   }
@@ -143,21 +149,22 @@ export class ApiConfigService {
 
   get authConfig() {
     return {
-      privateKey: this.getString('JWT_PRIVATE_KEY'),
-      publicKey: this.getString('JWT_PUBLIC_KEY'),
       jwtSecret: this.getString('JWT_SECRET'),
-      jwtExpirationTime: this.getNumber('JWT_EXPIRATION_TIME'),
+      jwtRefreshSecret: this.getString('JWT_REFRESH_SECRET'),
+      jwtAbsoluteExpirationTime: this.getNumber('JWT_ABSOLUTE_EXPIRATION_TIME'),
+      jwtRefreshExpirationTime: this.getNumber('JWT_REFRESH_EXPIRATION_TIME'),
     };
   }
 
   get appConfig() {
     return {
       port: this.getString('PORT'),
+      appUrl: this.getString('APP_URL'),
     };
   }
 
   private get(key: string): string {
-    const value = this.configService.get<string>(key);
+    const value = this.configService.get<string>(key, { infer: true });
 
     if (value == null) {
       throw new Error(`${key} environment variable does not set`); // probably we should call process.exit() too to avoid locking the service

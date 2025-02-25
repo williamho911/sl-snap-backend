@@ -1,7 +1,7 @@
 import { getTenantConnection } from '../modules/tenancy/tenancy.utils';
-import { User } from '../modules/tenant/user/entities/user.entity';
 import * as process from 'process';
 import { RoleName } from '../modules/tenant/user/users.constant';
+import { User } from '../modules/tenant/user/entities/user-otp.entity';
 
 // main function invocation
 createSuperUser().catch((err) => {
@@ -9,7 +9,7 @@ createSuperUser().catch((err) => {
 });
 
 async function createSuperUser() {
-  const schemaName = `admin`;
+  const schemaName = `demo`;
 
   const tenantedConnection = await getTenantConnection(schemaName);
   await tenantedConnection.runMigrations();

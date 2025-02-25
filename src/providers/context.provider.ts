@@ -6,15 +6,17 @@ import { ClsServiceManager } from 'nestjs-cls';
 export class ContextProvider {
   private static readonly nameSpace = 'request';
 
-  // private static readonly authUserKey = 'user_key';
+  private static readonly tenantNameSpace = 'tenant_namespace';
 
   private static readonly languageKey = 'language_key';
 
-  // private static get<T>(key: string) {
-  //   const store = ClsServiceManager.getClsService();
-  //
-  //   return store.get<T>(ContextProvider.getKeyWithNamespace(key));
-  // }
+  // private static readonly subDomain = 'sub_domain';
+
+  private static get<T>(key: string) {
+    const store = ClsServiceManager.getClsService();
+
+    return store.get<T>(ContextProvider.getKeyWithNamespace(key));
+  }
 
   private static set(key: string, value: any): void {
     const store = ClsServiceManager.getClsService();
@@ -34,11 +36,11 @@ export class ContextProvider {
     ContextProvider.set(ContextProvider.languageKey, language);
   }
 
-  // static getLanguage(): LanguageCode | undefined {
-  //   return ContextProvider.get<LanguageCode>(ContextProvider.languageKey);
-  // }
-  //
-  // static getAuthUser(): UserEntity | undefined {
-  //   return ContextProvider.get<UserEntity>(ContextProvider.authUserKey);
-  // }
+  static setTenantNameSpace(name: string): void {
+    ContextProvider.set(this.tenantNameSpace, name);
+  }
+
+  static getTenantNameSpace() {
+    return ContextProvider.get<string>(this.tenantNameSpace);
+  }
 }

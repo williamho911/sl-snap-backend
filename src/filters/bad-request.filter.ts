@@ -5,7 +5,7 @@ import type { ValidationError } from 'class-validator';
 import type { Response } from 'express';
 import _ from 'lodash';
 
-@Catch(UnprocessableEntityException)
+@Catch()
 export class HttpExceptionFilter
   implements ExceptionFilter<UnprocessableEntityException>
 {
@@ -20,7 +20,7 @@ export class HttpExceptionFilter
     const validationErrors = r.message;
     this.validationFilter(validationErrors);
 
-    response.status(statusCode).json(r);
+    response.status(statusCode).json({ ...r, statusCode: statusCode });
   }
 
   private validationFilter(validationErrors: ValidationError[]): void {

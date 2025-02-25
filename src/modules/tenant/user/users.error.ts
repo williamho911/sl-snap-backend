@@ -11,3 +11,39 @@ export class WrongUserloginPasswordException extends HttpException {
     );
   }
 }
+
+export class UserEmailExistException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'User email already exist',
+        code: 'ERROR_USER_EMAIL_EXIST',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+export class InvalidEmailVerificationTokenException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Email verification token is invalid',
+        code: 'INVALID_EMAIL_VERIFICATION_TOKEN',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+export class InvalidOTPException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'OTP is invalid',
+        code: 'INVALID_OTP',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}

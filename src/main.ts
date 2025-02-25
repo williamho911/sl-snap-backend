@@ -10,38 +10,41 @@ import { tenancyMiddleware } from './modules/tenancy/tenancy.middleware';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
-import { HttpExceptionFilter } from './filters/bad-request.filter';
-import { QueryFailedFilter } from './filters/query-failed.filter';
 import {
   ClassSerializerInterceptor,
   HttpStatus,
   UnprocessableEntityException,
   ValidationPipe,
 } from '@nestjs/common';
+import { TenantInterceptor } from './interceptors/tenant-interceptor.service';
 
 export async function bootstrap(): Promise<NestExpressApplication> {
   initializeTransactionalContext();
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
     new ExpressAdapter(),
-    { cors: true },
+    {
+      cors: true,
+    },
   );
   app.use(tenancyMiddleware); // resolve tenant for scoping schema based DB connection
   app.enable('trust proxy'); // only if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
   app.use(helmet());
-  app.setGlobalPrefix('/api');
   app.use(compression());
   app.use(morgan('combined'));
   app.enableVersioning();
 
   const reflector = app.get(Reflector);
 
-  app.useGlobalFilters(
-    new HttpExceptionFilter(reflector),
-    new QueryFailedFilter(reflector),
-  );
+  // app.useGlobalFilters(
+  //   new HttpExceptionFilter(reflector),
+  //   new QueryFailedFilter(reflector),
+  // );
 
-  app.useGlobalInterceptors(new ClassSerializerInterceptor(reflector));
+  app.useGlobalInterceptors(
+    new ClassSerializerInterceptor(reflector),
+    new TenantInterceptor(),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({

@@ -12,6 +12,7 @@ import { ApiConfigService } from '../../../../shared/services/api-config.service
 import { RedisService } from '../../../../redis/redis.service';
 import { RoleName } from '../../user/users.constant';
 import { NoPermissionException } from '../auth.error';
+import { ContextProvider } from '../../../../providers/context.provider';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -43,8 +44,16 @@ export class JwtAuthGuard implements CanActivate {
         secret: jwtSecret,
       });
 
-      const isValidToken = await this.redisService.validate(
-        `user-${payload.id}`,
+      const tenantSubDomain = ContextProvider.getTenantNameSpace();
+      if (
+        payload.tenantName !== 'cmrs' &&
+        tenantSubDomain !== payload.tenantName
+      ) {
+        throw new UnauthorizedException('Authorization token is not valid');
+      }
+
+      const isValidToken = await this.redisService.validateToken(
+        `user-${payload.tenantName}-${payload.id}`,
         payload.tokenId,
       );
       if (!isValidToken) {

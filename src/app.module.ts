@@ -13,6 +13,7 @@ import { AuthModule } from './modules/tenant/auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 import { RedisModule } from './redis/redis.module';
+import { ExternalModule } from './modules/public/external/external.module';
 
 @Module({
   imports: [
@@ -22,6 +23,8 @@ import { RedisModule } from './redis/redis.module';
     TenantsModule,
     TenancyModule,
     UsersModule,
+    SharedModule,
+    ExternalModule,
     ClsModule.forRoot({
       global: true,
       middleware: {

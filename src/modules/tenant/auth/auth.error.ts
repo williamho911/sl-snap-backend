@@ -24,6 +24,30 @@ export class MissingUserEmailException extends HttpException {
   }
 }
 
+export class UserEmailNotFoundException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'User email does not exist',
+        code: 'ERROR_USER_EMAIL_DOES_NOT_EXIST',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+export class TenantNotFoundException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Tenant not found',
+        code: 'TENANT_DOES_NOT_EXIST',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class MissingPasswordException extends HttpException {
   constructor() {
     super(
@@ -44,6 +68,18 @@ export class NoPermissionException extends HttpException {
         code: 'ERROR_NO_PERMISSION',
       },
       HttpStatus.FORBIDDEN,
+    );
+  }
+}
+
+export class InvalidRefreshTokenError extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Invalid refresh token',
+        code: 'ERROR_INVALID_REFRESH_TOKEN',
+      },
+      HttpStatus.BAD_REQUEST,
     );
   }
 }
