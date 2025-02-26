@@ -9,6 +9,20 @@
         - dev
         - stg
   jobs:
+    # Deploy if push to Develop
+    deploy-by-branch-dev:
+      if: ${{ (github.ref == 'refs/heads/dev') }}
+      uses: ./.github/workflows/deployment-dev.yml
+      secrets: inherit
+      with:
+        ENVIRONMENT: dev
+        ECR_REPOSITORY_DEV: cmrs-dev-cmrs-api-ecr
+        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-custom-GithubOIDCRole
+        REGION: ap-southeast-1
+#        ECR_MIGRATION_REPOSITORY_DEV: mgi-dev-mgi-migration-ecr
+
+
+
     remove_label_if_exists_dev:
       if: ${{ (contains(github.event.pull_request.labels.*.name, 'trigger-deploy-to-dev')) }}
       runs-on: oozou-eks-runner
