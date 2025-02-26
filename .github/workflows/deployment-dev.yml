@@ -12,9 +12,6 @@ on:
       ECR_REPOSITORY_DEV:
         required: true
         type: string
-      ECR_MIGRATION_REPOSITORY_DEV:
-        required: true
-        type: string
       IAM_OIDC_ROLE_DEV:
         required: true
         type: string
