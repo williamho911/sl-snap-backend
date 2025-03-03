@@ -14,11 +14,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 import { RedisModule } from './redis/redis.module';
 import { ExternalModule } from './modules/public/external/external.module';
+import { SubscriptionModule } from './modules/public/subscription/subscription.module';
 
 @Module({
   imports: [
     AuthModule,
     RedisModule,
+    SubscriptionModule,
     DatabaseModule,
     TenantsModule,
     TenancyModule,
