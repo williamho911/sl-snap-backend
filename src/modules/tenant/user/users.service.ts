@@ -122,6 +122,10 @@ export class UsersService {
 
   async createUserInvite(userInvite: UserInviteDto) {
     const { email, role } = userInvite;
+
+    // check if user creation limit reached for the tenant.
+
+
     const user = new User();
     user.role = role;
     user.email = email;

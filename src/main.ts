@@ -6,7 +6,6 @@ import { AppModule } from './app.module';
 import { SharedModule } from './shared/shared.module';
 import { ApiConfigService } from './shared/services/api-config.service';
 import { setupSwagger } from './setup-swagger';
-import { tenancyMiddleware } from './modules/tenancy/tenancy.middleware';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
@@ -27,7 +26,7 @@ export async function bootstrap(): Promise<NestExpressApplication> {
       cors: true,
     },
   );
-  app.use(tenancyMiddleware); // resolve tenant for scoping schema based DB connection
+
   app.enable('trust proxy'); // only if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
   app.use(helmet());
   app.use(compression());
