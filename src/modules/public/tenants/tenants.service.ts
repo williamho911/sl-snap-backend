@@ -4,7 +4,8 @@ import { DataSource, Repository } from 'typeorm';
 
 import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
-import { Tenant } from './tenant.entity';
+import {Subscription, Tenant} from './tenant.entity';
+import {SubscriptionPlan} from "../subscription/subscription-plan.entity";
 
 @Injectable()
 export class TenantsService {
@@ -14,33 +15,59 @@ export class TenantsService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(createTenantDto: CreateTenantDto): Promise<Tenant> {
-    let tenant = new Tenant();
-    tenant.name = createTenantDto.name;
-    tenant.slug = createTenantDto.name;
-    tenant = await this.tenantsRepository.save(tenant);
+  async create(createTenantDto: CreateTenantDto) {
+    await this.dataSource.transaction(async(entityManager) => {
+      let tenant = new Tenant();
+      tenant.name = createTenantDto.name;
+      tenant.slug = createTenantDto.name;
+      tenant = await entityManager.save(Tenant, tenant)
 
-    // Create a new schema for the tenant
-    const schemaName = `tenant_${tenant.name}`;
-    await this.dataSource.query(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
+      const subscriptionPlan = await entityManager.findOne(SubscriptionPlan, {
+        where: {
+          id: createTenantDto.plan
+        }
+      });
 
-    // Initialize the tenant connection and run migrations
-    const tenantedConnection = await getTenantConnection(tenant.name);
-    await tenantedConnection.runMigrations();
-    await tenantedConnection.destroy();
+      if(subscriptionPlan) {
+        const { duration } = subscriptionPlan;
+        let createSubscription = new Subscription();
+        createSubscription.tenant = tenant;
+        createSubscription.startDate = createTenantDto.startDate;
+        const startDate = new Date(createTenantDto.startDate);
+        createSubscription.endDate = new Date(startDate.setMonth(startDate.getMonth() + duration));
+        createSubscription.subscriptionPlanId = createTenantDto.plan;
+        await entityManager.save(Subscription, createSubscription);
+      }
 
-    return tenant;
+      // Create a new schema for the tenant
+      const schemaName = `tenant_${tenant.name}`;
+      await this.dataSource.query(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
+
+      // Initialize the tenant connection and run migrations
+      const tenantedConnection = await getTenantConnection(tenant.name);
+      await tenantedConnection.runMigrations();
+      await tenantedConnection.destroy();
+    });
   }
 
-  async findAll(): Promise<Tenant[]> {
-    return this.tenantsRepository.find();
+  async findAll(params: { skip: number, take: number }): Promise<{ id: string; plan: any }[]> {
+    const { skip, take } = params;
+
+    return (await this.tenantsRepository.find({
+      relations: ['subscriptions'],
+      skip,
+      take
+    })).map((item) => {
+      return {
+        id: item.id,
+        name: item.name,
+        plan: item.subscriptions.length > 0 ? item.subscriptions[0]?.subscriptionPlan.name : ' ',
+        subscriptionEndDate: item.subscriptions[0]?.endDate || ' '
+      }
+    })
   }
 
-  // async getUserTenants(activeUser: ActiveUserData) {
-  //   return this.tenantsRepository.find({
-  //     where: {
-  //
-  //     }
-  //   })
-  // }
+  async deleteTenant(id: string) {
+    await this.tenantsRepository.softDelete({ id });
+  }
 }

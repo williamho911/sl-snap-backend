@@ -9,3 +9,5 @@ export const EMAIL_PATTERN = '^[a-zA-Z0-9._%-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$';
 export const passwordSaltRounds = 10;
 
 export const tenantCMRS = 'cmrs';
+
+export const DEFAULT_PAGE_LIMIT = 10;
