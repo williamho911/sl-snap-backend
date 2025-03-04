@@ -60,7 +60,7 @@ export const connectionConfig: DataSourceOptions = {
   migrations: [join(__dirname, 'migrations', 'public', '*.{ts,js}')],
   entities: [join(__dirname, 'modules', 'public', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
-  synchronize: false
+  synchronize: false,
 };
 
 export const tenantConnectionConfig: DataSourceOptions = {
@@ -75,7 +75,7 @@ export const tenantConnectionConfig: DataSourceOptions = {
   migrations: [join(__dirname, 'migrations', 'tenant', '*.{ts,js}')],
   entities: [join(__dirname, 'modules', 'tenant', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
-  synchronize: false
+  synchronize: false,
 };
 
 export default connectionConfig;

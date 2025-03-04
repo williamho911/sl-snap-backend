@@ -8,15 +8,17 @@ import { VerifyOtpDto } from '../auth/dto/verify-otp.dto';
 import { UserInviteDto } from './dto/invite-user.dto';
 import { UserInvite } from './entities/user-invite.entity';
 import { EncryptionService } from '../../../shared/services/encryption.service';
-import { ContextProvider } from '../../../providers/context.provider';
 import {
   InvalidEmailVerificationTokenException,
   InvalidOTPException,
+  MaxUserLimitReachedException,
 } from './users.error';
 import { UserEmailNotFoundException } from '../auth/auth.error';
 import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
 import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
+import { ProxyService } from '../proxy/proxy.service';
+import { ContextProvider } from '../../../providers/context.provider';
 
 @Injectable()
 export class UsersService {
@@ -28,6 +30,7 @@ export class UsersService {
   constructor(
     @Inject(CONNECTION) connection: Connection,
     private readonly encryptionService: EncryptionService,
+    private readonly proxyService: ProxyService,
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
@@ -120,11 +123,40 @@ export class UsersService {
     return await this.userOTPRepository.save(userOTP);
   }
 
+  async canInviteUserOrFail(role: RoleName) {
+    const currentSubscriptionPlan =
+      await this.proxyService.getCurrentTenantSubscription();
+
+    if (currentSubscriptionPlan) {
+      let currentCount = 0;
+      let maxAllowed = 0;
+
+      if (role === RoleName.UserAdmin) {
+        currentCount = await this.usersRepository.count({
+          where: { role: RoleName.UserAdmin },
+        });
+        maxAllowed = currentSubscriptionPlan.maxUserAdmins;
+      } else if (role === RoleName.User) {
+        currentCount = await this.usersRepository.count({
+          where: { role: RoleName.User },
+        });
+        maxAllowed = currentSubscriptionPlan.maxUsers;
+      }
+
+      // Check if adding one more user would exceed the limit
+      if (maxAllowed >= currentCount + 1) {
+        return true; // Can add more users
+      }
+    }
+
+    throw new MaxUserLimitReachedException(role);
+  }
+
   async createUserInvite(userInvite: UserInviteDto) {
     const { email, role } = userInvite;
 
     // check if user creation limit reached for the tenant.
-
+    await this.canInviteUserOrFail(role);
 
     const user = new User();
     user.role = role;

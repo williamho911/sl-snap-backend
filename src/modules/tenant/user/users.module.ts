@@ -4,9 +4,10 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { User, UserOTP } from './entities/user-otp.entity';
 import { UserInvite } from './entities/user-invite.entity';
+import { ProxyModule } from '../proxy/proxy.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, UserOTP, UserInvite])],
+  imports: [TypeOrmModule.forFeature([User, UserOTP, UserInvite]), ProxyModule],
   providers: [UsersService],
   controllers: [UsersController],
   exports: [UsersService],

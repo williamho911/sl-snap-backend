@@ -7,10 +7,10 @@ export class SubscriptionPlan extends Base {
   name!: string;
 
   @Column({ default: 1 })
-  maxUserAdmins?: number;
+  maxUserAdmins!: number;
 
   @Column({ default: 3 })
-  maxUsers?: number;
+  maxUsers!: number;
 
   @Column({ default: 1 })
   duration!: number; // unit in months

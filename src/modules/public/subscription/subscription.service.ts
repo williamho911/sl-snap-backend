@@ -1,7 +1,7 @@
-import {Injectable} from "@nestjs/common";
-import {InjectRepository} from "@nestjs/typeorm";
-import { Repository } from "typeorm";
-import {SubscriptionPlan} from "./subscription-plan.entity";
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { SubscriptionPlan } from './subscription-plan.entity';
 
 @Injectable()
 export class SubscriptionPlanService {
@@ -11,6 +11,6 @@ export class SubscriptionPlanService {
   ) {}
 
   async plans(): Promise<SubscriptionPlan[]> {
-    return this.planRepository.find()
+    return this.planRepository.find();
   }
 }

@@ -16,10 +16,10 @@ const connectionFactory = {
   provide: CONNECTION,
   scope: Scope.REQUEST,
   useFactory: (request: any) => {
-    const tenantNamespace = request.headers["x-tenant-id"];
+    const tenantNamespace = request.headers['x-tenant-id'];
 
     if (tenantNamespace) {
-      ContextProvider.setTenantNameSpace(tenantNamespace)
+      ContextProvider.setTenantNameSpace(tenantNamespace);
       console.log('******Tenant Connection*******', tenantNamespace);
       return getTenantConnection(tenantNamespace);
     }

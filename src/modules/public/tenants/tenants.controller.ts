@@ -1,10 +1,18 @@
-import {Body, Controller, Delete, Get, Param, Post, Query} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { TenantsService } from './tenants.service';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../../tenant/user/users.constant';
-import {TenantSearchQueryDto} from "./dto/TenantSearchQuery.dto";
-import {getPaginationRequestParams} from "../../../common/dto/BaseQuery.dto";
+import { TenantSearchQueryDto } from './dto/TenantSearchQuery.dto';
+import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 
 @Controller('tenants')
 export class TenantsController {

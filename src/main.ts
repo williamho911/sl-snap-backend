@@ -16,6 +16,8 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { TenantInterceptor } from './interceptors/tenant-interceptor.service';
+import { QueryFailedFilter } from './filters/query-failed.filter';
+import { HttpExceptionFilter } from './filters/bad-request.filter';
 
 export async function bootstrap(): Promise<NestExpressApplication> {
   initializeTransactionalContext();
@@ -35,10 +37,10 @@ export async function bootstrap(): Promise<NestExpressApplication> {
 
   const reflector = app.get(Reflector);
 
-  // app.useGlobalFilters(
-  //   new HttpExceptionFilter(reflector),
-  //   new QueryFailedFilter(reflector),
-  // );
+  app.useGlobalFilters(
+    new HttpExceptionFilter(reflector),
+    new QueryFailedFilter(reflector),
+  );
 
   app.useGlobalInterceptors(
     new ClassSerializerInterceptor(reflector),

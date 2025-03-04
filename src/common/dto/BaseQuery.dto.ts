@@ -1,7 +1,7 @@
-import {DEFAULT_PAGE_LIMIT} from "../constants";
-import {ApiPropertyOptional} from "@nestjs/swagger";
-import {Type} from "class-transformer";
-import {Max} from "class-validator";
+import { DEFAULT_PAGE_LIMIT } from '../constants';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { Max } from 'class-validator';
 
 export type OrderType = 'ASC' | 'DESC';
 

@@ -1,5 +1,5 @@
 export class CreateTenantDto {
   name!: string;
-  plan!: string
-  startDate!: Date
+  plan!: string;
+  startDate!: Date;
 }

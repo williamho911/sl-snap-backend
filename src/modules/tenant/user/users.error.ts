@@ -47,3 +47,15 @@ export class InvalidOTPException extends HttpException {
     );
   }
 }
+
+export class MaxUserLimitReachedException extends HttpException {
+  constructor(role: string) {
+    super(
+      {
+        message: `Max user limit reach for role ${role}`,
+        code: 'MAX_USER_LIMIT_REACHED',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
