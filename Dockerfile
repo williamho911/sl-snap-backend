@@ -2,6 +2,9 @@ ARG NODE_VERSION=22.11.0
 
 FROM node:$NODE_VERSION-alpine AS base
 
+RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
+  && corepack enable \
+  && corepack prepare yarn@4.4.0 --activate
 RUN apk add --no-cache bash
 RUN yarn add -g @nestjs/cli typescript ts-node
 
