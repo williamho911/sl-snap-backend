@@ -6,12 +6,11 @@ RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
   && corepack enable \
   && corepack prepare yarn@4.4.0 --activate
 RUN apk add --no-cache bash
-RUN yarn add -g @nestjs/cli typescript ts-node
-
 
 FROM base AS builder
 
 COPY package*.json yarn.lock /tmp/app/
+RUN npm install -g @nestjs/cli typescript ts-node
 RUN cd /tmp/app && yarn install --frozen-lockfile
 
 COPY . /usr/src/app
