@@ -6,12 +6,15 @@ import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Subscription, Tenant } from './tenant.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
+import {ContextProvider} from "../../../providers/context.provider";
 
 @Injectable()
 export class TenantsService {
   constructor(
     @InjectRepository(Tenant)
     private readonly tenantsRepository: Repository<Tenant>,
+    @InjectRepository(Subscription)
+    private readonly subscriptionRepository: Repository<Subscription>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -81,5 +84,28 @@ export class TenantsService {
 
   async deleteTenant(id: string) {
     await this.tenantsRepository.softDelete({ id });
+  }
+
+  async subscriptionExpiry() {
+    const tenant = await this.tenantsRepository.findOne({
+      where: { slug: ContextProvider.getTenantNameSpace() },
+    });
+    if (tenant) {
+      const tenantSubscriptions = await this.subscriptionRepository.findOne({
+        where: {
+          tenantId: tenant.id,
+        },
+        relations: ['subscriptionPlan'],
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+
+      if (tenantSubscriptions) {
+        return tenantSubscriptions;
+      }
+    }
+
+    return null
   }
 }

@@ -7,7 +7,7 @@ import connectionConfig from '../connection';
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
-      useFactory: async () => {
+      useFactory: () => {
         return connectionConfig;
       },
     }),

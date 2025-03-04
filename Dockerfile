@@ -15,6 +15,9 @@ COPY . /usr/src/app
 RUN cp -a /tmp/app/node_modules /usr/src/app
 
 WORKDIR /usr/src/app
+COPY certs/ /usr/local/share/ca-certificates/
+ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/ap-southeast-1-bundle.pem
+RUN update-ca-certificates
 
 RUN yarn build:prod
 

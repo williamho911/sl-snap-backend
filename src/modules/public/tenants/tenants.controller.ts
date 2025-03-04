@@ -36,4 +36,9 @@ export class TenantsController {
   deleteTenant(@Param('id') id: string) {
     return this.tenantsService.deleteTenant(id);
   }
+
+  @Get('subscription-expiry')
+  getSubscriptionExpiry() {
+    return this.tenantsService.subscriptionExpiry()
+  }
 }
