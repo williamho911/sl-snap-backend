@@ -11,3 +11,14 @@ export class SharedController {
     return 'success!!!'
   }
 }
+
+@Controller('health')
+export class HealthController {
+  constructor() {}
+
+  @Get()
+  @Public()
+  test() {
+    return 'success!!!'
+  }
+}
