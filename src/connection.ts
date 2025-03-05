@@ -61,6 +61,11 @@ export const connectionConfig: DataSourceOptions = {
   entities: [join(__dirname, 'modules', 'public', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
   synchronize: false,
+  extra: {
+    ssl: {
+      rejectUnauthorized: false,
+    }
+  }
 };
 
 export const tenantConnectionConfig: DataSourceOptions = {
@@ -76,6 +81,11 @@ export const tenantConnectionConfig: DataSourceOptions = {
   entities: [join(__dirname, 'modules', 'tenant', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
   synchronize: false,
+  extra: {
+    ssl: {
+          rejectUnauthorized: false,
+        }
+  }
 };
 
 export default connectionConfig;
