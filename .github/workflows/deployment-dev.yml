@@ -55,6 +55,7 @@ jobs:
           else
             echo "result=$(git log -1 --format='%cI_%h')" >> "$GITHUB_OUTPUT"
           fi
+
   build_dev:
     name: Build and deploy
     runs-on: oozou-eks-runner
@@ -120,7 +121,8 @@ jobs:
 
   db_migration:
     runs-on: oozou-eks-runner
-    needs: [ build_dev ]
+    needs:
+      - build_dev
     environment:
       name: dev
     permissions:
@@ -176,7 +178,8 @@ jobs:
 
   deploy_api_dev:
     runs-on: oozou-eks-runner
-    needs: [ db_migration ]
+    needs:
+      - db_migration
     environment:
       name: dev
     permissions:
