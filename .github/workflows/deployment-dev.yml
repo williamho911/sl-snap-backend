@@ -9,7 +9,7 @@ on:
       REGION:
         required: true
         type: string
-      ECR_REPOSITORY_DEV:
+      ECR_REPOSITORY_APP_DEV:
         required: true
         type: string
       IAM_OIDC_ROLE_DEV:
@@ -185,7 +185,7 @@ jobs:
           IMAGE_TAG: ${{ env.sha }}
         run: |
           ls -lart
-          sh .github/workflows/deploy-ecs.sh ${{ env.ENVIRONMENT }} ${{ inputs.REGION }} $CLUSTER $SERVICE $ECR_REGISTRY/${{inputs.ECR_REPOSITORY_DEV}} $IMAGE_TAG
+          sh .github/workflows/deploy-ecs.sh ${{ env.ENVIRONMENT }} ${{ inputs.REGION }} $CLUSTER $SERVICE $ECR_REGISTRY/${{inputs.ECR_REPOSITORY_APP_DEV}} $IMAGE_TAG
 
 
   deploy_api_dev:
@@ -244,7 +244,7 @@ jobs:
         with:
           task-definition: task-definition.json
           container-name: ${{ env.FULL_SERVICE_NAME }}
-          image: ${{ steps.login-ecr.outputs.registry }}/${{inputs.ECR_REPOSITORY_DEV}}:${{ env.sha }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{inputs.ECR_REPOSITORY_APP_DEV}}:${{ env.sha }}
           environment-variables: |
             SENTRY_RELEASE=${{ env.sha }}
 
