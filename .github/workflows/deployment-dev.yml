@@ -206,7 +206,7 @@ jobs:
           echo "FULL_NAME=${{ env.PREFIX }}-${{ env.ENVIRONMENT }}-${{ env.NAME }}-${{ env.APP_NAME }}" >> $GITHUB_ENV
           echo "FULL_APP_NAME=${{ env.PREFIX }}-${{ env.ENVIRONMENT }}-${{ env.NAME }}-${{ env.CMS_APP_NAME }}" >> $GITHUB_ENV
           echo "FULL_CLUSTER_NAME=${{ env.PREFIX }}-${{ env.ENVIRONMENT }}-${{ env.NAME }}-cluster" >> $GITHUB_ENV
-          echo "FULL_SERVICE_NAME=${{ env.PREFIX }}-${{ env.ENVIRONMENT }}-${{ env.NAME }}-${{ env.APP_NAME }}-service" >> $GITHUB_ENV
+          echo "FULL_SERVICE_NAME=${{ env.PREFIX }}-${{ env.ENVIRONMENT }}-${{ env.NAME }}-service" >> $GITHUB_ENV
 
       - name: Get the correct latest commit sha
         id: get-commit-sha
