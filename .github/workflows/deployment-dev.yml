@@ -56,11 +56,9 @@ jobs:
             echo "result=$(git log -1 --format='%cI_%h')" >> "$GITHUB_OUTPUT"
           fi
 
-  build_dev:
-    name: Build and deploy
+  build_app_dev:
+    name: Build and deploy app
     runs-on: oozou-eks-runner
-    needs:
-      - commit-info
     # See more: https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services
     permissions:
       id-token: write
@@ -69,10 +67,23 @@ jobs:
     environment:
       name: dev
       url: ${{ steps.deployment-result.outputs.status-url }}
-    concurrency: build_dev
+    concurrency: build_app_dev
     steps:
+      - name: Get the correct latest commit sha
+        id: get-commit-sha
+        env:
+          # https://stackoverflow.com/a/61035010
+          MERGE_COMMIT_SHA: ${{ github.sha }}
+          PR_LATEST_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export sha=${PR_LATEST_COMMIT_SHA:-$MERGE_COMMIT_SHA}
+          echo "sha=$sha" >> $GITHUB_ENV
+
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3.0.2
+
+      - name: Add SHORT_SHA env property with commit short sha
+        run: echo "SHORT_SHA=`echo ${{ env.sha }} | cut -c1-8`" >> $GITHUB_ENV
 
       # See more: https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services
       - name: Configure AWS credentials
@@ -84,6 +95,9 @@ jobs:
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Check ECR login output
+        run: echo "ECR - ${{ steps.login-ecr.outputs.registry }}"
 
       - name: get rds cert
         run: |
@@ -102,27 +116,24 @@ jobs:
           version: latest
           endpoint: builders
 
-      - name: Build and push App
+      - name: Build and push
         uses: docker/build-push-action@v3
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ needs.commit-info.outputs.commit-hash }}
-          ECR_REPOSITORY: ${{inputs.ECR_REPOSITORY_DEV}}
+          IMAGE_TAG: ${{ env.sha }}
+          ECR_REPOSITORY: ${{inputs.ECR_REPOSITORY_APP_DEV}}
         with:
           context: .
-          file: ./Dockerfile
-          target: builder
+          file: ./Dockerfile.mobile
           push: true
           tags: ${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:${{env.IMAGE_TAG}},${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:latest
           cache-from: type=registry,ref=${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:latest
           cache-to: type=inline
-          build-args: |
-            APP_REVISION=${{ needs.commit-info.outputs.app-revision }}
 
   db_migration:
     runs-on: oozou-eks-runner
     needs:
-      - build_dev
+      - build_app_dev
     environment:
       name: dev
     permissions:
@@ -175,6 +186,7 @@ jobs:
         run: |
           ls -lart
           sh .github/workflows/deploy-ecs.sh ${{ env.ENVIRONMENT }} ${{ inputs.REGION }} $CLUSTER $SERVICE $ECR_REGISTRY/${{inputs.ECR_REPOSITORY_DEV}} $IMAGE_TAG
+
 
   deploy_api_dev:
     runs-on: oozou-eks-runner
