@@ -21,14 +21,14 @@ FROM node:$NODE_VERSION-alpine as deploy
 RUN addgroup -g 1001 -S nodejs
 RUN adduser -S nestjs -u 1001
 
-WORKDIR /app
-COPY --from=builder --chown=nestjs:nodejs /app/yarn.lock /app/
-COPY --from=builder --chown=nestjs:nodejs /app/package*.json /app/
-COPY --from=builder --chown=nestjs:nodejs /app/tsconfig.json/ /app/
-COPY --from=builder --chown=nestjs:nodejs /app/tsconfig.build.json/ /app/
-COPY --from=builder --chown=nestjs:nodejs /app/dist/ /app/dist/
-COPY --from=builder --chown=nestjs:nodejs /app/src/ /app/src/
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules/ /app/node_modules/
+WORKDIR /usr/src/app
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/yarn.lock /usr/src/app/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/package*.json /usr/src/app/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/tsconfig.json/ /usr/src/app/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/tsconfig.build.json/ /usr/src/app/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/dist/ /usr/src/app/dist/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/src/ /usr/src/app/src/
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/node_modules/ /usr/src/app/node_modules/
 
 USER nestjs
 
