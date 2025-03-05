@@ -122,6 +122,7 @@ jobs:
     runs-on: oozou-eks-runner
     needs:
       - commit-info
+      - build_dev
     environment:
       name: dev
     permissions:
