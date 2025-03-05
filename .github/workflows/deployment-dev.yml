@@ -121,7 +121,7 @@ jobs:
 
   deploy_api_dev:
     runs-on: oozou-eks-runner
-#    needs: db_migration
+    needs: [ build_dev ]
     environment:
       name: dev
     permissions:
