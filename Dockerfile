@@ -1,34 +1,39 @@
-ARG NODE_VERSION=22.11.0
+# Stage 1: Build
+FROM node:20-alpine AS builder
 
-FROM node:$NODE_VERSION-alpine AS base
-
+# Set working directory
 WORKDIR /usr/src/app
-#RUN adduser -S nestjs -u 1001 -G users
-RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
-  && corepack enable \
-  && corepack prepare yarn@4.4.0 --activate
-RUN apk add --no-cache bash
-#RUN chown -R nestjs:users /usr/src/app
 
-FROM base AS builder
+# Copy package files
+COPY package*.json ./
 
-COPY package*.json yarn.lock /tmp/app/
-RUN npm install -g @nestjs/cli typescript ts-node
-RUN cd /tmp/app && yarn install --frozen-lockfile
+# Install dependencies
+RUN yarn install
 
-COPY . /usr/src/app
-RUN cp -a /tmp/app/node_modules /usr/src/app
+# Copy source code
+COPY . .
 
-#USER nestjs
-
+# Build the application
 RUN yarn build:prod
 
-FROM builder AS deploy
+# Stage 2: Production
+FROM node:20-alpine
 
+# Set working directory
 WORKDIR /usr/src/app
-#USER root
-#COPY certs/ /usr/local/share/ca-certificates/
-#ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/ap-southeast-1-bundle.pem
-#RUN update-ca-certificates
-#USER nestjs
-CMD ["yarn", "start:prod"]
+
+# Copy package files
+COPY package*.json ./
+
+# Install only production dependencies
+RUN yarn install --only=production
+
+# Copy built artifacts from builder stage
+COPY --from=builder /usr/src/app/dist ./dist
+COPY --from=builder /usr/src/app/node_modules ./node_modules
+
+# Expose port
+EXPOSE 3001
+
+# Run the application
+CMD ["node", "dist/main"]
