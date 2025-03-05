@@ -124,7 +124,7 @@ jobs:
           ECR_REPOSITORY: ${{inputs.ECR_REPOSITORY_APP_DEV}}
         with:
           context: .
-          file: ./Dockerfile.mobile
+          file: ./Dockerfile
           push: true
           tags: ${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:${{env.IMAGE_TAG}},${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:latest
           cache-from: type=registry,ref=${{env.ECR_REGISTRY}}/${{env.ECR_REPOSITORY}}:latest
