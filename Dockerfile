@@ -1,6 +1,6 @@
 ARG NODE_VERSION=22.11.0
 
-FROM node:$NODE_VERSION-alpine AS build
+FROM node:$NODE_VERSION-alpine AS builder
 
 WORKDIR /usr/src/app
 
