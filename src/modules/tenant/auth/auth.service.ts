@@ -40,6 +40,10 @@ export class AuthService {
   ): Promise<{ ref: string; tenant?: Tenant }> {
     const { email } = signInDto;
 
+    // DEBUG
+    const userTest = await this.usersService.findOneByEmailOrFail(email);
+    console.log('user result: ', userTest);
+
     const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
 
     if (!tenant) {
