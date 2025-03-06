@@ -18,6 +18,7 @@ import { ContextProvider } from '../../../providers/context.provider';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Tenant } from '../../public/tenants/tenant.entity';
 import { User } from '../user/entities/user-otp.entity';
+import {ProxyService} from "../proxy/proxy.service";
 
 @Injectable()
 export class AuthService {
@@ -29,6 +30,7 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
+    private readonly proxyService: ProxyService
   ) {
     this.dbConnection = connection;
   }
@@ -38,16 +40,13 @@ export class AuthService {
   ): Promise<{ ref: string; tenant?: Tenant }> {
     const { email } = signInDto;
 
-    const tenants: Tenant[] = await this.dbConnection.query(
-      `SELECT id, name, slug from public.tenants WHERE slug = $1 LIMIT 1`,
-      [ContextProvider.getTenantNameSpace()],
-    );
+    const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
 
-    if (tenants.length === 0) {
+    if (!tenant) {
       throw new TenantNotFoundException();
     }
 
-    console.log('non tenanted result', tenants);
+    console.log('non tenanted result', tenant);
 
     const user = await this.usersService.findOneByEmailOrFail(email);
     if (!user) {
@@ -56,9 +55,7 @@ export class AuthService {
 
     const userOTP = await this.usersService.createOTP(user);
     return {
-      tenant: tenants.find(
-        (t) => (t.name = ContextProvider.getTenantNameSpace()),
-      ),
+      tenant,
       ref: userOTP.id,
     };
   }

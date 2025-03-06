@@ -7,6 +7,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { RedisModule } from '../../../redis/redis.module';
 import { ApiConfigService } from '../../../shared/services/api-config.service';
 import { SharedModule } from '../../../shared/shared.module';
+import {ProxyModule} from "../proxy/proxy.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { SharedModule } from '../../../shared/shared.module';
     UsersModule,
     RedisModule,
     SharedModule,
+    ProxyModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ApiConfigService],
