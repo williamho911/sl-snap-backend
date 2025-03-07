@@ -7,8 +7,14 @@ import {ContextProvider} from "../../../providers/context.provider";
 export class UsersDebugController {
   constructor() {}
 
+  @Get('test')
+  findAllTest() {
+    console.log('context', ContextProvider.getTenantNameSpace())
+    return true
+  }
+
   @Get('a')
-  async findAllA(): Promise<User[]> {
+  async findAllA(){
     console.log('context', ContextProvider.getTenantNameSpace())
     const conn = await getTenantConnection(ContextProvider.getTenantNameSpace());
     const userRepository = conn.getRepository(User);
