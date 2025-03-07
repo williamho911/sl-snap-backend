@@ -9,7 +9,6 @@ import { Reflector } from '@nestjs/core';
 import { ActiveUserData } from '../../../../common/interfaces/active-user-data.interface';
 import { REQUEST_USER_KEY, roleGuardKey } from '../../../../common/constants';
 import { ApiConfigService } from '../../../../shared/services/api-config.service';
-import { RedisService } from '../../../../redis/redis.service';
 import { RoleName } from '../../user/users.constant';
 import { NoPermissionException } from '../auth.error';
 import { ContextProvider } from '../../../../providers/context.provider';
@@ -19,7 +18,6 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly configService: ApiConfigService,
     private readonly jwtService: JwtService,
-    private readonly redisService: RedisService,
     private reflector: Reflector,
   ) {}
 
@@ -52,13 +50,14 @@ export class JwtAuthGuard implements CanActivate {
         throw new UnauthorizedException('Authorization token is not valid');
       }
 
-      const isValidToken = await this.redisService.validateToken(
-        `user-${payload.tenantName}-${payload.id}`,
-        payload.tokenId,
-      );
-      if (!isValidToken) {
-        throw new UnauthorizedException('Authorization token is not valid');
-      }
+      console.log('redis conn check!!')
+      // const isValidToken = await this.redisService.validateToken(
+      //   `user-${payload.tenantName}-${payload.id}`,
+      //   payload.tokenId,
+      // );
+      // if (!isValidToken) {
+      //   throw new UnauthorizedException('Authorization token is not valid');
+      // }
 
       const rolesFromClass =
         this.reflector.get<RoleName[]>(roleGuardKey, context.getClass()) || [];
