@@ -8,6 +8,12 @@ import { SubscriptionPlan } from '../../public/subscription/subscription-plan.en
 export class ProxyService {
   constructor() {}
 
+  async getAllTenants() {
+    const conn = await getPublicConnection();
+    const tenantRepository = conn.getRepository(Tenant);
+    return tenantRepository.find();
+  }
+
   async getTenant(slug: string) {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);

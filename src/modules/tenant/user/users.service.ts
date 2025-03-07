@@ -187,9 +187,10 @@ export class UsersService {
 
   async getUserTenants(activeUser: ActiveUserData) {
     if (activeUser.role === RoleName.Superuser) {
-      return await this.connection.query(
-        `SELECT id, name, slug FROM public.tenants`,
-      );
+      return await this.proxyService.getAllTenants()
+      // return await this.connection.query(
+      //   `SELECT id, name, slug FROM public.tenants`,
+      // );
     }
 
     const userTenants: { slug: string }[] = await this.connection.query(
