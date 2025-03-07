@@ -94,7 +94,7 @@ export class AuthService {
     const tokenId = randomUUID();
 
     const tenantSubDomain = ContextProvider.getTenantNameSpace();
-    await this.redisService.set(`user-${tenantSubDomain}-${user?.id}`, tokenId);
+    // await this.redisService.set(`user-${tenantSubDomain}-${user?.id}`, tokenId);
     const payload = {
       id: user?.id,
       email: user?.email,
