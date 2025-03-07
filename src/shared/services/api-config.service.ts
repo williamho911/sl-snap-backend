@@ -142,7 +142,7 @@ export class ApiConfigService {
       redis: {
         host: this.getString('REDIS_HOST'),
         port: this.getNumber('REDIS_PORT'),
-        password: this.getString('REDIS_PASSWORD'),
+        password: this.getString('REDIS_PASSWORD')
       },
     };
   }

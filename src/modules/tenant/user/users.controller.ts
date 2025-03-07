@@ -5,10 +5,18 @@ import { ActiveUser } from '../../../common/decorators/active-user.decorator';
 import { UserInviteDto } from './dto/invite-user.dto';
 import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
+import {RedisService} from "../../../redis/redis.service";
 
 @Controller('user')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService,
+              private readonly redisService: RedisService) {}
+
+  @Get('ping')
+  async ping() {
+    await this.redisService.set('ABC', 'value');
+    return await this.redisService.get('ABC');
+  }
 
   @Get()
   async findAll(): Promise<User[]> {
