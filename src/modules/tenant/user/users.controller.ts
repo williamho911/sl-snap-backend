@@ -12,7 +12,7 @@ export class UsersController {
 
   @Get()
   async findAll(): Promise<User[]> {
-    return await this.usersService.getAllUsers();
+    return await this.usersService.findAll();
   }
 
   @Get('/user-tenants')
