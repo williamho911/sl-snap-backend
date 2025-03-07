@@ -11,8 +11,8 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  findAll(): Promise<User[]> {
-    return this.usersService.getAllUsers();
+  async findAll(): Promise<User[]> {
+    return await this.usersService.getAllUsers();
   }
 
   @Get('/user-tenants')
