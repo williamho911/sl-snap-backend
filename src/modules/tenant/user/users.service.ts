@@ -18,6 +18,7 @@ import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
 import { ProxyService } from '../proxy/proxy.service';
 import { ContextProvider } from '../../../providers/context.provider';
+import {InjectRepository} from "@nestjs/typeorm";
 
 @Injectable()
 export class UsersService {
@@ -30,11 +31,19 @@ export class UsersService {
     @Inject(CONNECTION) connection: Connection,
     private readonly encryptionService: EncryptionService,
     private readonly proxyService: ProxyService,
+    @InjectRepository(User)
+    private userRepo: Repository<User>,
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
     this.userOTPRepository = connection.getRepository(UserOTP);
     this.userInviteRepository = connection.getRepository(UserInvite);
+  }
+
+  async getAllUsers() {
+    console.log('fetching all tenant users')
+    return await this.userRepo.find({ order: { createdAt: 'desc' } });
+
   }
 
   async findAll(): Promise<User[]> {
