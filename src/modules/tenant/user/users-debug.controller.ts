@@ -1,14 +1,25 @@
 import {Controller, Get} from "@nestjs/common";
-import {UsersDebugService} from "./users-debug.service";
 import {User} from "./entities/user-otp.entity";
+import { getTenantConnection } from "../../tenancy/tenancy.utils";
+import {ContextProvider} from "../../../providers/context.provider";
 
 @Controller('user-debug')
 export class UsersDebugController {
-  constructor(private readonly usersDebugService: UsersDebugService) {
+  constructor() {}
+
+  @Get('a')
+  async findAllA(): Promise<User[]> {
+    console.log('context', ContextProvider.getTenantNameSpace())
+    const conn = await getTenantConnection(ContextProvider.getTenantNameSpace());
+    const userRepository = conn.getRepository(User);
+    return await userRepository.find();
   }
 
-  @Get('')
-  async findAll(): Promise<User[]> {
-    return await this.usersDebugService.getAll();
+  @Get('b')
+  async findAllB(): Promise<User[]> {
+    console.log('context', ContextProvider.getTenantNameSpace())
+    const conn = await getTenantConnection(ContextProvider.getTenantNameSpace());
+    const userRepository = conn.getRepository(User);
+    return userRepository.find();
   }
 }
