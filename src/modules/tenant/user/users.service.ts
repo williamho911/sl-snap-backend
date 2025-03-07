@@ -10,7 +10,6 @@ import { UserInvite } from './entities/user-invite.entity';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import {
   InvalidEmailVerificationTokenException,
-  InvalidOTPException,
   MaxUserLimitReachedException,
 } from './users.error';
 import { UserEmailNotFoundException } from '../auth/auth.error';
@@ -103,19 +102,21 @@ export class UsersService {
     return null;
   }
 
-  async verifyUserOTP(verifyOtp: VerifyOtpDto): Promise<User> {
+  async verifyUserOTP(verifyOtp: VerifyOtpDto): Promise<User | undefined> {
     const { code, ref } = verifyOtp;
     const userOTP = await this.userOTPRepository.findOne({
       where: { code, isUsed: false, id: ref },
       relations: ['user'],
     });
 
-    if (userOTP && userOTP.isValid()) {
-      await this.userOTPRepository.update({ id: userOTP.id }, { isUsed: true });
-      return userOTP.user;
-    }
+    return userOTP?.user;
 
-    throw new InvalidOTPException();
+    // if (userOTP && userOTP.isValid()) {
+    //   await this.userOTPRepository.update({ id: userOTP.id }, { isUsed: true });
+    //   return userOTP.user;
+    // }
+    //
+    // throw new InvalidOTPException();
   }
 
   async createOTP(user: User): Promise<UserOTP> {

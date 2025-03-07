@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { SignInDto } from './dto/sign-in.dto';
@@ -12,8 +12,6 @@ import {
   TenantNotFoundException,
   UserEmailNotFoundException,
 } from './auth.error';
-import { Connection } from 'typeorm';
-import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import { ContextProvider } from '../../../providers/context.provider';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Tenant } from '../../public/tenants/tenant.entity';
@@ -22,35 +20,24 @@ import {ProxyService} from "../proxy/proxy.service";
 
 @Injectable()
 export class AuthService {
-  private readonly dbConnection: Connection;
 
   constructor(
-    @Inject(CONNECTION) connection: Connection,
     private readonly configService: ApiConfigService,
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
     private readonly proxyService: ProxyService
-  ) {
-    this.dbConnection = connection;
-  }
+  ) {}
 
   async signIn(
     signInDto: SignInDto,
   ): Promise<{ ref: string; tenant?: Tenant }> {
     const { email } = signInDto;
 
-    // DEBUG
-    const userTest = await this.usersService.findOneByEmailOrFail(email);
-    console.log('user result: ', userTest);
-
     const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
-
     if (!tenant) {
       throw new TenantNotFoundException();
     }
-
-    console.log('non tenanted result', tenant);
 
     const user = await this.usersService.findOneByEmailOrFail(email);
     if (!user) {
@@ -70,16 +57,16 @@ export class AuthService {
     expiresAt: number;
     tenant: any;
   }> {
+    console.log('debug 1')
     const user = await this.usersService.verifyUserOTP(verifyOtp);
-    const tenants: { id: string; name: string }[] =
-      await this.dbConnection.query(`SELECT id, name from public.tenants`);
+    console.log('debug 2')
+    const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
+    console.log('debug 3')
     const tokens = await this.generateAccessTokens(user);
-
+    console.log('debug 4')
     return {
       ...tokens,
-      tenant: tenants.find(
-        (t) => (t.name = ContextProvider.getTenantNameSpace()),
-      ),
+      tenant,
     };
   }
 
@@ -102,16 +89,16 @@ export class AuthService {
   }
 
   async generateAccessTokens(
-    user: Partial<User | ActiveUserData>,
+    user: Partial<User | ActiveUserData> | undefined,
   ): Promise<{ accessToken: string; refreshToken: string; expiresAt: number }> {
     const tokenId = randomUUID();
 
     const tenantSubDomain = ContextProvider.getTenantNameSpace();
-    await this.redisService.set(`user-${tenantSubDomain}-${user.id}`, tokenId);
+    await this.redisService.set(`user-${tenantSubDomain}-${user?.id}`, tokenId);
     const payload = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
+      id: user?.id,
+      email: user?.email,
+      role: user?.role,
       tenantName: tenantSubDomain,
       tokenId,
     } as ActiveUserData;
