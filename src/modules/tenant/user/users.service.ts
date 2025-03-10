@@ -142,6 +142,11 @@ export class UsersService {
           where: { role: RoleName.User },
         });
         maxAllowed = currentSubscriptionPlan.maxUsers;
+      } else if (role === RoleName.Admin) {
+        currentCount = await this.usersRepository.count({
+          where: { role: RoleName.UserAdmin },
+        });
+        maxAllowed = currentSubscriptionPlan.maxUsers;
       }
 
       // Check if adding one more user would exceed the limit

@@ -2,6 +2,9 @@ ARG NODE_VERSION=22.11.0
 
 FROM node:$NODE_VERSION-alpine AS builder
 
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Hong_Kong
+
 # Set working directory
 WORKDIR /usr/src/app
 

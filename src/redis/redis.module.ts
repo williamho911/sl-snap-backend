@@ -21,12 +21,11 @@ import { ConfigModule } from '@nestjs/config';
             maxRetriesPerRequest: null,
             enableReadyCheck: true,
             namespace: 'default',
-            db: 0,
             tls: redisTlsConnectionEnabled
               ? {
-                host: redis.host,
-                port: redis.port,
-              }
+                  host: redis.host,
+                  port: redis.port,
+                }
               : undefined,
             ...redis,
           },
