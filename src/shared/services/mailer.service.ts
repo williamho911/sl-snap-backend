@@ -1,6 +1,34 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { ApiConfigService } from './api-config.service';
+import {EmailTemplate} from "../../email-templates/templates";
+
+import { readFile as fsReadFile } from 'fs/promises';
+import { join } from 'path';
+
+export const readFile = async (filePath: string): Promise<string> => {
+  try {
+    // Using process.cwd() which is the current working directory
+    const filename = join(process.cwd(), filePath);
+    console.log('filename', filename)
+    return await fsReadFile(filename, 'utf-8');
+  } catch (err) {
+    throw err;
+  }
+};
+
+export const injectVariablesToHTMLTemplate = async (
+  template: string,
+  variables: { [k: string]: string }
+): Promise<string> => {
+  let htmlString = await readFile(template)
+
+  for (const [varName, value] of Object.entries(variables)) {
+    htmlString = htmlString.replaceAll(`{{${varName}}}`, `${value}`)
+  }
+
+  return htmlString
+}
 
 @Injectable()
 export class MailerService {
@@ -21,6 +49,15 @@ export class MailerService {
     const to = recipients;
     const text = 'Demo';
 
+    const variables = {
+      LOGIN_OTP: "123456"
+    };
+
+    const registrationHTML = await injectVariablesToHTMLTemplate(
+      EmailTemplate.LoginOTP,
+      variables
+    )
+
     const params = {
       Source: fromEmail,
       Destination: {
@@ -33,7 +70,7 @@ export class MailerService {
         },
         Body: {
           Html: {
-            Data: '',
+            Data: registrationHTML,
             Charset: 'UTF-8',
           },
           ...(text && {
