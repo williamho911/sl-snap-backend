@@ -17,6 +17,11 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Tenant } from '../../public/tenants/tenant.entity';
 import { User } from '../user/entities/user-otp.entity';
 import { ProxyService } from '../proxy/proxy.service';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import { EmailTemplate } from '../../../email-templates/templates';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +31,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
     private readonly proxyService: ProxyService,
+    private readonly mailerService: MailerService,
   ) {}
 
   async signIn(
@@ -46,6 +52,20 @@ export class AuthService {
     }
 
     const userOTP = await this.usersService.createOTP(user);
+    // send OTP email to user.
+    const variables = {
+      OTP_CODE: userOTP.code,
+    };
+
+    const contentHTML = await injectVariablesToHTMLTemplate(
+      EmailTemplate.LoginOTP,
+      variables,
+    );
+    await this.mailerService.sendEmail(
+      'stephen+no-reply@oozou.com',
+      contentHTML,
+      'CMRS Login OTP',
+    );
     return {
       tenant,
       ref: userOTP.id,

@@ -7,15 +7,12 @@ import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
 import { RedisService } from '../../../redis/redis.service';
 import { Public } from '../../../common/decorators/public.decorator';
-import { MailerService } from '../../../shared/services/mailer.service';
-import {EmailListDto} from "./dto/EmailList.dto";
 
 @Controller('user')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly redisService: RedisService,
-    private readonly mailerService: MailerService,
   ) {}
 
   @Get('ping')
@@ -28,13 +25,6 @@ export class UsersController {
   @Public()
   async ping() {
     return await this.redisService.ping('Test redis connection');
-  }
-
-  @Post('email')
-  @Public()
-  async sendEmail(@Body() payload: EmailListDto) {
-    const { recipients } = payload;
-    await this.mailerService.sendEmail(recipients);
   }
 
   @Get()
