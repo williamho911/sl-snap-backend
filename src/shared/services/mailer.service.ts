@@ -1,50 +1,55 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createTransport, Transporter } from 'nodemailer';
-import pkg from 'aws-sdk';
-const { SES } = pkg;
+import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import { ApiConfigService } from './api-config.service';
 
 @Injectable()
 export class MailerService {
   private readonly logger = new Logger(MailerService.name);
-  private AWS_SES: SES;
-  private transporter: Transporter;
-  private sender;
+  private readonly sesClient: SESClient;
 
-  constructor() {
-    this.logger.log('Mailer Service');
-
-    this.sender = 'stephen@oozou.com';
-    this.AWS_SES = new SES({
-      region: process.env.AWS_REGION || 'ap-southeast-1',
-    });
-    this.transporter = createTransport({
-      SES: this.AWS_SES,
-    });
+  constructor(private readonly configService: ApiConfigService) {
+    this.sesClient = new SESClient([
+      {
+        region: 'ap-southeast-1',
+        credentials: { ...this.configService.awsConfig },
+      },
+    ]);
   }
 
-  sendSesWithHTML() {
-    const senderName = 'Stephen';
-    const sendNotificationEmail = {
-      from: `"${senderName}" <${this.sender}>`,
-      to: `stephen@oozou.com`,
-      html: '',
-      text: 'test 123',
-      subject: 'testing',
+  async sendEmail(recipients: string[]) {
+    const fromEmail = 'stephen+no-reply@oozou.com';
+    const to = recipients;
+    const text = 'Demo';
+
+    const params = {
+      Source: fromEmail,
+      Destination: {
+        ToAddresses: Array.isArray(to) ? to : [to],
+      },
+      Message: {
+        Subject: {
+          Data: 'Test',
+          Charset: 'UTF-8',
+        },
+        Body: {
+          Html: {
+            Data: '',
+            Charset: 'UTF-8',
+          },
+          ...(text && {
+            Text: {
+              Data: text,
+              Charset: 'UTF-8',
+            },
+          }),
+        },
+      },
     };
 
-    if (!this.transporter) {
-      this.logger.debug(
-        'sendSesWithHTML Transporter not available. Email: \n',
-        JSON.stringify(sendNotificationEmail),
-      );
+    const command = new SendEmailCommand(params);
+    const result = await this.sesClient.send(command);
 
-      return undefined;
-    }
-
-    return this.transporter
-      .sendMail(sendNotificationEmail)
-      .catch((error: any) => {
-        throw new Error(error.message);
-      });
+    this.logger.log(`Email sent successfully: ${result.MessageId}`);
+    return true;
   }
 }

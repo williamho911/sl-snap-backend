@@ -163,6 +163,13 @@ export class ApiConfigService {
     };
   }
 
+  get awsConfig() {
+    return {
+      accessKeyId: this.getString('AWS_ACCESS_KEY_ID'),
+      secretAccessKey: this.getString('AWS_SECRET_ACCESS_KEY'),
+    };
+  }
+
   private get(key: string): string {
     const value = this.configService.get<string>(key, { infer: true });
 
