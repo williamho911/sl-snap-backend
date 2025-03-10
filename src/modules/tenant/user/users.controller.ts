@@ -6,6 +6,7 @@ import { UserInviteDto } from './dto/invite-user.dto';
 import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
 import {RedisService} from "../../../redis/redis.service";
+import {Public} from "../../../common/decorators/public.decorator";
 
 @Controller('user')
 export class UsersController {
@@ -13,9 +14,15 @@ export class UsersController {
               private readonly redisService: RedisService) {}
 
   @Get('ping')
-  async ping() {
+  async redisHealth() {
     await this.redisService.set('ABC', 'value');
     return await this.redisService.get('ABC');
+  }
+
+  @Get('redis-health')
+  @Public()
+  async ping() {
+    return await this.redisService.ping('Test redis connection');
   }
 
   @Get()
