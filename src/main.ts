@@ -16,8 +16,8 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { TenantInterceptor } from './interceptors/tenant-interceptor.service';
-import { QueryFailedFilter } from './filters/query-failed.filter';
-import { HttpExceptionFilter } from './filters/bad-request.filter';
+// import { QueryFailedFilter } from './filters/query-failed.filter';
+// import { HttpExceptionFilter } from './filters/bad-request.filter';
 
 import moment from 'moment';
 import 'moment-timezone';
