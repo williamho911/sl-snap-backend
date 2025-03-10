@@ -16,17 +16,16 @@ import { ContextProvider } from '../../../providers/context.provider';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Tenant } from '../../public/tenants/tenant.entity';
 import { User } from '../user/entities/user-otp.entity';
-import {ProxyService} from "../proxy/proxy.service";
+import { ProxyService } from '../proxy/proxy.service';
 
 @Injectable()
 export class AuthService {
-
   constructor(
     private readonly configService: ApiConfigService,
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
-    private readonly proxyService: ProxyService
+    private readonly proxyService: ProxyService,
   ) {}
 
   async signIn(
@@ -34,7 +33,9 @@ export class AuthService {
   ): Promise<{ ref: string; tenant?: Tenant }> {
     const { email } = signInDto;
 
-    const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
+    );
     if (!tenant) {
       throw new TenantNotFoundException();
     }
@@ -57,13 +58,15 @@ export class AuthService {
     expiresAt: number;
     tenant: any;
   }> {
-    console.log('debug 1')
+    console.log('debug 1');
     const user = await this.usersService.verifyUserOTP(verifyOtp);
-    console.log('debug 2')
-    const tenant = await this.proxyService.getTenant(ContextProvider.getTenantNameSpace());
-    console.log('debug 3')
+    console.log('debug 2');
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
+    );
+    console.log('debug 3');
     const tokens = await this.generateAccessTokens(user);
-    console.log('debug 4')
+    console.log('debug 4');
     return {
       ...tokens,
       tenant,

@@ -6,7 +6,7 @@ import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Subscription, Tenant } from './tenant.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
-import {ContextProvider} from "../../../providers/context.provider";
+import { ContextProvider } from '../../../providers/context.provider';
 
 @Injectable()
 export class TenantsService {
@@ -106,6 +106,6 @@ export class TenantsService {
       }
     }
 
-    return null
+    return null;
   }
 }

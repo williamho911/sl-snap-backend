@@ -40,6 +40,6 @@ export class TenantsController {
   @Get('subscription-expiry')
   @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
   getSubscriptionExpiry() {
-    return this.tenantsService.subscriptionExpiry()
+    return this.tenantsService.subscriptionExpiry();
   }
 }

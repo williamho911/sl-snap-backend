@@ -17,7 +17,7 @@ export class ProxyService {
   async getTenant(slug: string) {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);
-    return tenantRepository.findOne({ where: { slug }})
+    return tenantRepository.findOne({ where: { slug } });
   }
 
   async getCurrentTenantSubscription(): Promise<SubscriptionPlan | null> {

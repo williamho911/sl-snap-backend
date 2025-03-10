@@ -1,12 +1,12 @@
-import {Body, Controller, Get, Post, Query} from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { SubscriptionPlanService } from './subscription.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { Public } from '../../../common/decorators/public.decorator';
-import {Roles} from "../../../decorators/roles.decorator";
-import {RoleName} from "../../tenant/user/users.constant";
-import {getPaginationRequestParams} from "../../../common/dto/BaseQuery.dto";
-import {PlanSearchQueryDto} from "./dto/PlanSearchQuery.dto";
-import {CreatePlanDto} from "./dto/CreatePlan.dto";
+import { Roles } from '../../../decorators/roles.decorator';
+import { RoleName } from '../../tenant/user/users.constant';
+import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
+import { PlanSearchQueryDto } from './dto/PlanSearchQuery.dto';
+import { CreatePlanDto } from './dto/CreatePlan.dto';
 
 @Controller('subscriptions')
 export class SubscriptionsController {

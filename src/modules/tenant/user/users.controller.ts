@@ -5,13 +5,17 @@ import { ActiveUser } from '../../../common/decorators/active-user.decorator';
 import { UserInviteDto } from './dto/invite-user.dto';
 import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
-import {RedisService} from "../../../redis/redis.service";
-import {Public} from "../../../common/decorators/public.decorator";
+import { RedisService } from '../../../redis/redis.service';
+import { Public } from '../../../common/decorators/public.decorator';
+import {MailerService} from "../../../shared/services/mailer.service";
 
 @Controller('user')
 export class UsersController {
-  constructor(private readonly usersService: UsersService,
-              private readonly redisService: RedisService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly redisService: RedisService,
+    private readonly mailerService: MailerService,
+  ) {}
 
   @Get('ping')
   async redisHealth() {
@@ -23,6 +27,12 @@ export class UsersController {
   @Public()
   async ping() {
     return await this.redisService.ping('Test redis connection');
+  }
+
+  @Get('email')
+  @Public()
+  async sendEmail() {
+    await this.mailerService.sendSesWithHTML();
   }
 
   @Get()

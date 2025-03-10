@@ -81,8 +81,10 @@ export async function bootstrap(): Promise<NestExpressApplication> {
 
   console.info(`server running on ${await app.getUrl()}`);
   console.log(`Timezone set to: ${moment.tz.guess()}`);
-  console.log(`Current time in ${timezone}: ${moment().format('YYYY-MM-DD HH:mm:ss')}`);
-  console.log('new date', new Date())
+  console.log(
+    `Current time in ${timezone}: ${moment().format('YYYY-MM-DD HH:mm:ss')}`,
+  );
+  console.log('new date', new Date());
 
   return app;
 }

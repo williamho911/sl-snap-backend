@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SubscriptionPlan } from './subscription-plan.entity';
-import {CreatePlanDto} from "./dto/CreatePlan.dto";
+import { CreatePlanDto } from './dto/CreatePlan.dto';
 
 @Injectable()
 export class SubscriptionPlanService {
@@ -26,10 +26,7 @@ export class SubscriptionPlanService {
     return this.planRepository.save(subscriptionPlan);
   }
 
-  async paginatedPlans(params: {
-    skip: number;
-    take: number;
-  }) {
+  async paginatedPlans(params: { skip: number; take: number }) {
     const { skip, take } = params;
 
     return (
@@ -43,7 +40,7 @@ export class SubscriptionPlanService {
         name: item.name,
         duration: item.duration,
         maxUsers: item.maxUsers,
-        maxAdmins: item.maxUserAdmins
+        maxAdmins: item.maxUserAdmins,
       };
     });
   }

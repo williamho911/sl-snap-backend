@@ -1,5 +1,5 @@
-import {Controller, Get} from "@nestjs/common";
-import {Public} from "../common/decorators/public.decorator";
+import { Controller, Get } from '@nestjs/common';
+import { Public } from '../common/decorators/public.decorator';
 
 @Controller('shared')
 export class SharedController {
@@ -8,7 +8,7 @@ export class SharedController {
   @Get()
   @Public()
   test() {
-    return 'success!!!'
+    return 'success!!!';
   }
 }
 
@@ -19,6 +19,6 @@ export class HealthController {
   @Get()
   @Public()
   test() {
-    return 'success!!!'
+    return 'success!!!';
   }
 }

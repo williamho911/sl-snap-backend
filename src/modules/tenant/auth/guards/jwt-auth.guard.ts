@@ -11,7 +11,7 @@ import { REQUEST_USER_KEY, roleGuardKey } from '../../../../common/constants';
 import { ApiConfigService } from '../../../../shared/services/api-config.service';
 import { RoleName } from '../../user/users.constant';
 import { NoPermissionException } from '../auth.error';
-import {RedisService} from "../../../../redis/redis.service";
+import { RedisService } from '../../../../redis/redis.service';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
