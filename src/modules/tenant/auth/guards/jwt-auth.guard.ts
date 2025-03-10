@@ -11,13 +11,14 @@ import { REQUEST_USER_KEY, roleGuardKey } from '../../../../common/constants';
 import { ApiConfigService } from '../../../../shared/services/api-config.service';
 import { RoleName } from '../../user/users.constant';
 import { NoPermissionException } from '../auth.error';
-import { ContextProvider } from '../../../../providers/context.provider';
+import {RedisService} from "../../../../redis/redis.service";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly configService: ApiConfigService,
     private readonly jwtService: JwtService,
+    private readonly redisService: RedisService,
     private reflector: Reflector,
   ) {}
 
@@ -42,22 +43,13 @@ export class JwtAuthGuard implements CanActivate {
         secret: jwtSecret,
       });
 
-      const tenantSubDomain = ContextProvider.getTenantNameSpace();
-      if (
-        payload.tenantName !== 'cmrs' &&
-        tenantSubDomain !== payload.tenantName
-      ) {
+      const isValidToken = await this.redisService.validateToken(
+        `user-${payload.tenantName}-${payload.id}`,
+        payload.tokenId,
+      );
+      if (!isValidToken) {
         throw new UnauthorizedException('Authorization token is not valid');
       }
-
-      console.log('redis conn check!!')
-      // const isValidToken = await this.redisService.validateToken(
-      //   `user-${payload.tenantName}-${payload.id}`,
-      //   payload.tokenId,
-      // );
-      // if (!isValidToken) {
-      //   throw new UnauthorizedException('Authorization token is not valid');
-      // }
 
       const rolesFromClass =
         this.reflector.get<RoleName[]>(roleGuardKey, context.getClass()) || [];
