@@ -18,6 +18,9 @@ import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
 import { ProxyService } from '../proxy/proxy.service';
 import { ContextProvider } from '../../../providers/context.provider';
+import {injectVariablesToHTMLTemplate, MailerService} from "../../../shared/services/mailer.service";
+import {EmailSubject, EmailTemplate} from "../../../email-templates/templates";
+import {DynamicUrlService} from "../../../shared/services/dynamic-url.service";
 
 @Injectable()
 export class UsersService {
@@ -30,6 +33,8 @@ export class UsersService {
     @Inject(CONNECTION) connection: Connection,
     private readonly encryptionService: EncryptionService,
     private readonly proxyService: ProxyService,
+    private readonly mailerService: MailerService,
+    private readonly dynamicUrlService: DynamicUrlService
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
@@ -176,6 +181,7 @@ export class UsersService {
       );
     }
 
+    let token = '';
     await this.connection.transaction(async (entityManager) => {
       const userCreated = await entityManager.save(User, user);
       const userInviteCreated = UserInvite.createUserInvite(userCreated);
@@ -184,18 +190,26 @@ export class UsersService {
         email: email,
         userId: userCreated.id,
       };
-      const token = this.encryptionService.encrypt(message);
+      token = this.encryptionService.encrypt(message);
       userInviteCreated.token = encodeURIComponent(token);
       await entityManager.save(UserInvite, userInviteCreated);
     });
+
+
+    const variables = {
+      VERIFY_LINK: this.dynamicUrlService.getEmailVerificationUrl(token, ContextProvider.getTenantNameSpace())
+    };
+
+    const contentHTML = await injectVariablesToHTMLTemplate(
+      EmailTemplate.UserEmailVerification,
+      variables,
+    );
+    await this.mailerService.sendEmail(email, contentHTML, EmailSubject.UserEmailVerification)
   }
 
   async getUserTenants(activeUser: ActiveUserData) {
     if (activeUser.role === RoleName.Superuser) {
       return await this.proxyService.getAllTenants();
-      // return await this.connection.query(
-      //   `SELECT id, name, slug FROM public.tenants`,
-      // );
     }
 
     const userTenants: { slug: string }[] = await this.connection.query(

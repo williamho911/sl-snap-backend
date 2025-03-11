@@ -62,7 +62,7 @@ export class AuthService {
       variables,
     );
     await this.mailerService.sendEmail(
-      'stephen+no-reply@oozou.com',
+      email,
       contentHTML,
       'CMRS Login OTP',
     );

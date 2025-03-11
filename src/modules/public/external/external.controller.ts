@@ -17,7 +17,7 @@ export class ExternalController {
   @Get('/verify-email')
   @ApiOkResponse({ description: 'Email verification successfully' })
   async verifyEmail(@Query('token') token: string) {
-    await this.connection.transaction(async (entityManager) => {
+    return await this.connection.transaction(async (entityManager) => {
       const data = this.encryptionService.decrypt(token);
 
       const payload: { email: string; tenant: string; userId: string } =
@@ -33,6 +33,8 @@ export class ExternalController {
         `UPDATE "${tenantSchema}".users SET is_email_confirmed = $1 WHERE email = $2`,
         [true, payload.email],
       );
+
+      return { ...payload };
     });
   }
 }
