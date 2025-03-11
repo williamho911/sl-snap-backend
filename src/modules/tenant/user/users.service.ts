@@ -18,9 +18,15 @@ import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
 import { ProxyService } from '../proxy/proxy.service';
 import { ContextProvider } from '../../../providers/context.provider';
-import {injectVariablesToHTMLTemplate, MailerService} from "../../../shared/services/mailer.service";
-import {EmailSubject, EmailTemplate} from "../../../email-templates/templates";
-import {DynamicUrlService} from "../../../shared/services/dynamic-url.service";
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
 
 @Injectable()
 export class UsersService {
@@ -34,7 +40,7 @@ export class UsersService {
     private readonly encryptionService: EncryptionService,
     private readonly proxyService: ProxyService,
     private readonly mailerService: MailerService,
-    private readonly dynamicUrlService: DynamicUrlService
+    private readonly dynamicUrlService: DynamicUrlService,
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
@@ -195,16 +201,22 @@ export class UsersService {
       await entityManager.save(UserInvite, userInviteCreated);
     });
 
-
     const variables = {
-      VERIFY_LINK: this.dynamicUrlService.getEmailVerificationUrl(token, ContextProvider.getTenantNameSpace())
+      VERIFY_LINK: this.dynamicUrlService.getEmailVerificationUrl(
+        token,
+        ContextProvider.getTenantNameSpace(),
+      ),
     };
 
     const contentHTML = await injectVariablesToHTMLTemplate(
       EmailTemplate.UserEmailVerification,
       variables,
     );
-    await this.mailerService.sendEmail(email, contentHTML, EmailSubject.UserEmailVerification)
+    await this.mailerService.sendEmail(
+      email,
+      contentHTML,
+      EmailSubject.UserEmailVerification,
+    );
   }
 
   async getUserTenants(activeUser: ActiveUserData) {

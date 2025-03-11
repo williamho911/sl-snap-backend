@@ -1,5 +1,5 @@
-import {Injectable} from "@nestjs/common";
-import {ApiConfigService} from "./api-config.service";
+import { Injectable } from '@nestjs/common';
+import { ApiConfigService } from './api-config.service';
 
 @Injectable()
 export class DynamicUrlService {

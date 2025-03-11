@@ -61,11 +61,7 @@ export class AuthService {
       EmailTemplate.LoginOTP,
       variables,
     );
-    await this.mailerService.sendEmail(
-      email,
-      contentHTML,
-      'CMRS Login OTP',
-    );
+    await this.mailerService.sendEmail(email, contentHTML, 'CMRS Login OTP');
     return {
       tenant,
       ref: userOTP.id,

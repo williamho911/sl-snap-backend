@@ -83,7 +83,9 @@ export class TenantsService {
   }
 
   async deleteTenant(id: string) {
-    await this.tenantsRepository.softDelete({ id });
+    const tenant = await this.tenantsRepository.findOne({ where: { id } });
+    if (tenant && tenant.slug !== 'cmrs')
+      await this.tenantsRepository.softDelete({ id });
   }
 
   async subscriptionExpiry() {
