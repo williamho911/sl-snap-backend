@@ -22,7 +22,7 @@ export class TenantsService {
     await this.dataSource.transaction(async (entityManager) => {
       let tenant = new Tenant();
       tenant.name = createTenantDto.name;
-      tenant.slug = createTenantDto.name;
+      tenant.slug = createTenantDto.name.replace(/ /g, "_");
       tenant = await entityManager.save(Tenant, tenant);
 
       const subscriptionPlan = await entityManager.findOne(SubscriptionPlan, {

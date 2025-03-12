@@ -43,4 +43,8 @@ export class ContextProvider {
   static getTenantNameSpace() {
     return ContextProvider.get<string>(this.tenantNameSpace);
   }
+
+  static isCMRSTenant() {
+    return this.getTenantNameSpace() === 'cmrs';
+  }
 }

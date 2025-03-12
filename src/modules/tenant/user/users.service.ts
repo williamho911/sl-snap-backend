@@ -136,6 +136,9 @@ export class UsersService {
   }
 
   async canInviteUserOrFail(role: RoleName) {
+    if(ContextProvider.isCMRSTenant())
+      return true
+
     const currentSubscriptionPlan =
       await this.proxyService.getCurrentTenantSubscription();
 
