@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import {DataSource, In, Not, Repository} from 'typeorm';
 
 import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
@@ -65,6 +65,9 @@ export class TenantsService {
 
     return (
       await this.tenantsRepository.find({
+        where: {
+          slug: Not(In(['cmrs']))
+        },
         relations: ['subscriptions'],
         skip,
         take,
