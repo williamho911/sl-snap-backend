@@ -41,6 +41,15 @@ export class Subscription extends Base {
   })
   subscriptionPlan!: SubscriptionPlan;
 
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  originalPrice!: number;
+
+  @Column({ type: 'decimal', precision: 5, scale: 2, default: 0 })
+  discountPercentage: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  finalPrice!: number;
+
   @Column('timestamptz')
   startDate: Date;
 

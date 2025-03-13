@@ -36,6 +36,10 @@ export class TenantsService {
         const createSubscription = new Subscription();
         createSubscription.tenant = tenant;
         createSubscription.startDate = createTenantDto.startDate;
+        createSubscription.originalPrice = subscriptionPlan.price;
+        createSubscription.discountPercentage = createTenantDto.discount;
+        const discountAmount = (subscriptionPlan.price * (createTenantDto.discount || 0)) / 100
+        createSubscription.finalPrice = subscriptionPlan.price - discountAmount
         const startDate = new Date(createTenantDto.startDate);
         createSubscription.endDate = new Date(
           startDate.setMonth(startDate.getMonth() + duration),
