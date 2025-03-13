@@ -28,8 +28,9 @@ export class SubscriptionsController {
   }
 
   @Post('')
-  // @Roles(RoleName.Superuser)
+  @Roles(RoleName.Superuser)
   create(@Body() payload: CreatePlanDto) {
+    console.log(payload, 'CCCC')
     return this.subscriptionPlanService.createPlan(payload);
   }
 }
