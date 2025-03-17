@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {DataSource, In, Not, Repository} from 'typeorm';
+import { DataSource, In, Not, Repository } from 'typeorm';
 
 import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
@@ -22,7 +22,7 @@ export class TenantsService {
     await this.dataSource.transaction(async (entityManager) => {
       let tenant = new Tenant();
       tenant.name = createTenantDto.name;
-      tenant.slug = createTenantDto.name.replace(/ /g, "_");
+      tenant.slug = createTenantDto.name.replace(/ /g, '_');
       tenant = await entityManager.save(Tenant, tenant);
 
       const subscriptionPlan = await entityManager.findOne(SubscriptionPlan, {
@@ -38,8 +38,9 @@ export class TenantsService {
         createSubscription.startDate = createTenantDto.startDate;
         createSubscription.originalPrice = subscriptionPlan.price;
         createSubscription.discountPercentage = createTenantDto.discount;
-        const discountAmount = (subscriptionPlan.price * (createTenantDto.discount || 0)) / 100
-        createSubscription.finalPrice = subscriptionPlan.price - discountAmount
+        const discountAmount =
+          (subscriptionPlan.price * (createTenantDto.discount || 0)) / 100;
+        createSubscription.finalPrice = subscriptionPlan.price - discountAmount;
         const startDate = new Date(createTenantDto.startDate);
         createSubscription.endDate = new Date(
           startDate.setMonth(startDate.getMonth() + duration),
@@ -70,7 +71,7 @@ export class TenantsService {
     return (
       await this.tenantsRepository.find({
         where: {
-          slug: Not(In(['cmrs']))
+          slug: Not(In(['cmrs'])),
         },
         relations: ['subscriptions'],
         skip,

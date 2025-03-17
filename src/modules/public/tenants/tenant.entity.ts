@@ -1,4 +1,4 @@
-import {Column, Entity, ManyToMany, ManyToOne, OneToMany} from 'typeorm';
+import { Column, Entity, ManyToMany, ManyToOne, OneToMany } from 'typeorm';
 
 import { Base } from '../../../common/entities/abstract.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
@@ -26,7 +26,10 @@ export class Module extends Base {
   @Column({ type: 'varchar', length: 255, nullable: true })
   description: string;
 
-  @ManyToMany(() => SubscriptionPlan, subscriptionPlan => subscriptionPlan.modules)
+  @ManyToMany(
+    () => SubscriptionPlan,
+    (subscriptionPlan) => subscriptionPlan.modules,
+  )
   subscriptionPlans: SubscriptionPlan[];
 }
 

@@ -44,9 +44,8 @@ export class MailerService {
 
   async sendEmail(sendTo: string | string[], content: string, subject: string) {
     const fromEmail = 'stephen+no-reply@oozou.com';
-    const isTestingEnv = this.configService.isTest
-    if(isTestingEnv)
-      return
+    const isTestingEnv = this.configService.isTest;
+    if (isTestingEnv) return;
 
     const params = {
       Source: fromEmail,

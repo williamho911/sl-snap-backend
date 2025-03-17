@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { ActiveUser } from '../../../common/decorators/active-user.decorator';
@@ -7,6 +7,8 @@ import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
 import { RedisService } from '../../../redis/redis.service';
 import { Public } from '../../../common/decorators/public.decorator';
+import type { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
+import { DeleteUserDto } from './dto/DeleteUser.dto';
 
 @Controller('user')
 export class UsersController {
@@ -52,5 +54,13 @@ export class UsersController {
       throw new UserEmailExistException();
     }
     return this.usersService.createUserInvite(payload);
+  }
+
+  @Delete('delete')
+  async deleteUser(
+    @Body() payload: DeleteUserDto,
+    @ActiveUser() activeUser: ActiveUserDto,
+  ) {
+    await this.usersService.deleteUser(activeUser, payload.id);
   }
 }

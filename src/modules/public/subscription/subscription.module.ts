@@ -6,7 +6,9 @@ import { SubscriptionPlanService } from './subscription.service';
 import { SubscriptionsController } from './subscription.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Subscription, SubscriptionPlan, ModuleEntity])],
+  imports: [
+    TypeOrmModule.forFeature([Subscription, SubscriptionPlan, ModuleEntity]),
+  ],
   providers: [SubscriptionPlanService],
   controllers: [SubscriptionsController],
 })

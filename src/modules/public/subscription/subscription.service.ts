@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {In, Repository} from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
-import {Module} from "../tenants/tenant.entity";
+import { Module } from '../tenants/tenant.entity';
 
 @Injectable()
 export class SubscriptionPlanService {
@@ -27,8 +27,8 @@ export class SubscriptionPlanService {
     subscriptionPlan.maxUserAdmins = payload.maxUserAdmins;
     subscriptionPlan.modules = await this.moduleRepository.find({
       where: {
-        identifier: In(payload.modules)
-      }
+        identifier: In(payload.modules),
+      },
     });
 
     return this.planRepository.save(subscriptionPlan);

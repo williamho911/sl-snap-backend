@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Connection, IsNull, Repository } from 'typeorm';
 
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
@@ -11,6 +11,7 @@ import { EncryptionService } from '../../../shared/services/encryption.service';
 import {
   InvalidEmailVerificationTokenException,
   MaxUserLimitReachedException,
+  UserDeletionException,
 } from './users.error';
 import { UserEmailNotFoundException } from '../auth/auth.error';
 import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
@@ -27,9 +28,11 @@ import {
   EmailTemplate,
 } from '../../../email-templates/templates';
 import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
+import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
   private readonly connection: Connection;
   private readonly usersRepository: Repository<User>;
   private readonly userOTPRepository: Repository<UserOTP>;
@@ -136,8 +139,7 @@ export class UsersService {
   }
 
   async canInviteUserOrFail(role: RoleName) {
-    if(ContextProvider.isCMRSTenant())
-      return true
+    if (ContextProvider.isCMRSTenant()) return true;
 
     const currentSubscriptionPlan =
       await this.proxyService.getCurrentTenantSubscription();
@@ -170,6 +172,50 @@ export class UsersService {
     }
 
     throw new MaxUserLimitReachedException(role);
+  }
+
+  async deleteUser(currentUser: ActiveUserDto, deleteUserId: string) {
+    let errorMessage = null;
+    const deleteUser = await this.findOneByIdOrFail(deleteUserId);
+    // Top Level check
+    if (deleteUser.id === currentUser.id) {
+      errorMessage = `Cannot delete yourself`;
+    } else if (deleteUser.role === currentUser.role) {
+      errorMessage = `No permission to delete user with same role`;
+    }
+
+    // Role level
+    switch (currentUser.role) {
+      case RoleName.Superuser: {
+        break;
+      }
+      case RoleName.Admin: {
+        if (deleteUser.role === RoleName.Superuser) {
+          errorMessage = `No permission to delete user with higher authority.`;
+        }
+        break;
+      }
+      case RoleName.UserAdmin: {
+        if (
+          deleteUser.role === RoleName.Superuser ||
+          deleteUser.role === RoleName.UserAdmin
+        ) {
+          errorMessage = `No permission to delete user with higher authority.`;
+        }
+        break;
+      }
+      case RoleName.User: {
+        errorMessage = `Not permission to delete any system user.`;
+        break;
+      }
+    }
+
+    if (errorMessage) {
+      this.logger.log(errorMessage);
+      throw new UserDeletionException(errorMessage);
+    }
+
+    await this.usersRepository.softDelete({ id: deleteUserId });
   }
 
   async createUserInvite(userInvite: UserInviteDto) {

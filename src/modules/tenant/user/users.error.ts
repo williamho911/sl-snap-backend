@@ -59,3 +59,15 @@ export class MaxUserLimitReachedException extends HttpException {
     );
   }
 }
+
+export class UserDeletionException extends HttpException {
+  constructor(message: string) {
+    super(
+      {
+        message,
+        code: 'USER_DELETION_NOT_ALLOWED',
+      },
+      HttpStatus.FORBIDDEN,
+    );
+  }
+}
