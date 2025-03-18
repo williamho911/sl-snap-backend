@@ -21,7 +21,10 @@ import {
   injectVariablesToHTMLTemplate,
   MailerService,
 } from '../../../shared/services/mailer.service';
-import { EmailTemplate } from '../../../email-templates/templates';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
 
 @Injectable()
 export class AuthService {
@@ -55,13 +58,18 @@ export class AuthService {
     // send OTP email to user.
     const variables = {
       OTP_CODE: userOTP.code,
+      COMPANY_NAME: tenant.name,
     };
 
     const contentHTML = await injectVariablesToHTMLTemplate(
       EmailTemplate.LoginOTP,
       variables,
     );
-    await this.mailerService.sendEmail(email, contentHTML, 'CMRS Login OTP');
+    await this.mailerService.sendEmail(
+      email,
+      contentHTML,
+      EmailSubject.UserOTPVerification,
+    );
     return {
       tenant,
       ref: userOTP.id,

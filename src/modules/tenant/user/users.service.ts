@@ -13,7 +13,10 @@ import {
   MaxUserLimitReachedException,
   UserDeletionException,
 } from './users.error';
-import { UserEmailNotFoundException } from '../auth/auth.error';
+import {
+  TenantNotFoundException,
+  UserEmailNotFoundException,
+} from '../auth/auth.error';
 import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
 import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
@@ -224,6 +227,13 @@ export class UsersService {
     // check if user creation limit reached for the tenant.
     await this.canInviteUserOrFail(role);
 
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
+    );
+    if (!tenant) {
+      throw new TenantNotFoundException();
+    }
+
     const user = new User();
     user.role = role;
     user.email = email;
@@ -251,10 +261,13 @@ export class UsersService {
     });
 
     const variables = {
+      COMPANY_NAME: tenant.name,
       VERIFY_LINK: this.dynamicUrlService.getEmailVerificationUrl(
         token,
         ContextProvider.getTenantNameSpace(),
       ),
+      ROLE:
+        Object.entries(RoleName).find(([, value]) => value === role)?.[0] || '',
     };
 
     const contentHTML = await injectVariablesToHTMLTemplate(

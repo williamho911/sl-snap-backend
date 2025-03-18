@@ -1,5 +1,6 @@
 export const EmailSubject = {
-  UserEmailVerification: 'Email Verification',
+  UserEmailVerification: "You've Been Invited!",
+  UserOTPVerification: 'Your One-Time Password',
 };
 
 export const EmailTemplate = {
