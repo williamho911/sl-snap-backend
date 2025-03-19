@@ -9,7 +9,7 @@ import { UserInviteDto } from './dto/invite-user.dto';
 import { UserInvite } from './entities/user-invite.entity';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import {
-  InvalidEmailVerificationTokenException,
+  InvalidEmailVerificationTokenException, InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
 } from './users.error';
@@ -126,14 +126,12 @@ export class UsersService {
       relations: ['user'],
     });
 
-    return userOTP?.user;
+    if (userOTP && userOTP.isValid()) {
+      await this.userOTPRepository.update({ id: userOTP.id }, { isUsed: true });
+      return userOTP.user;
+    }
 
-    // if (userOTP && userOTP.isValid()) {
-    //   await this.userOTPRepository.update({ id: userOTP.id }, { isUsed: true });
-    //   return userOTP.user;
-    // }
-    //
-    // throw new InvalidOTPException();
+    throw new InvalidOTPException();
   }
 
   async createOTP(user: User): Promise<UserOTP> {
