@@ -81,6 +81,7 @@ export class TenantsService {
       return {
         id: item.id,
         name: item.name,
+        slug: item.slug,
         plan:
           item.subscriptions.length > 0
             ? item.subscriptions[0]?.subscriptionPlan.name
