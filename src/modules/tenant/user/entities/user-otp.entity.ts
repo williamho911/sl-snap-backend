@@ -11,7 +11,6 @@ import {
 } from 'typeorm';
 import { Exclude, Expose } from 'class-transformer';
 import {
-  EMAIL_PATTERN,
   passwordSaltRounds,
 } from '../../../../common/constants';
 import { RoleName } from '../users.constant';
@@ -20,6 +19,7 @@ import { OTPExpiredException } from "../users.error";
 
 @Exclude()
 @Entity({ name: 'users' })
+@Check(`email ~ '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'`)
 export class User extends Base {
   @Expose()
   @Column({ type: 'varchar', length: 100, nullable: true })
@@ -28,7 +28,6 @@ export class User extends Base {
   @Expose()
   @Column({ type: 'citext', nullable: false })
   @Index('email_unique_index', { unique: true, where: 'email IS NOT NULL' })
-  @Check('email_check', `email ~* '${EMAIL_PATTERN}'`)
   email!: string;
 
   @Column({ nullable: true })
