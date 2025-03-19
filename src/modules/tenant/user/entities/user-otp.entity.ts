@@ -16,6 +16,7 @@ import {
 } from '../../../../common/constants';
 import { RoleName } from '../users.constant';
 import * as bcrypt from 'bcrypt';
+import { OTPExpiredException } from "../users.error";
 
 @Exclude()
 @Entity({ name: 'users' })
@@ -116,7 +117,11 @@ export class UserOTP extends Base {
   }
 
   isValid(): boolean {
-    return !this.isUsed && this.expiresAt > new Date();
+    if(!this.isUsed && this.expiresAt < new Date()){
+      throw new OTPExpiredException();
+    }
+
+    return true;
   }
 
   markAsUsed(): void {

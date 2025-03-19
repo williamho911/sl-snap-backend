@@ -48,6 +48,18 @@ export class InvalidOTPException extends HttpException {
   }
 }
 
+export class OTPExpiredException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'OTP has expired, please retry again.',
+        code: 'EXPIRED_OTP',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class MaxUserLimitReachedException extends HttpException {
   constructor(role: string) {
     super(
