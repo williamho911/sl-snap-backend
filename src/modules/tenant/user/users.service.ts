@@ -9,7 +9,8 @@ import { UserInviteDto } from './dto/invite-user.dto';
 import { UserInvite } from './entities/user-invite.entity';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import {
-  InvalidEmailVerificationTokenException, InvalidOTPException,
+  InvalidEmailVerificationTokenException,
+  InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
 } from './users.error';

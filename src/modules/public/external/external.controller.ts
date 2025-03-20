@@ -5,12 +5,24 @@ import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import { User } from '../../tenant/user/entities/user-otp.entity';
+import { ContextProvider } from '../../../providers/context.provider';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
 
 @Controller('external')
 export class ExternalController {
   constructor(
     @InjectDataSource() private connection: DataSource,
     private readonly encryptionService: EncryptionService,
+    private readonly dynamicUrlService: DynamicUrlService,
+    private readonly mailerService: MailerService,
   ) {}
 
   @Public()
@@ -32,6 +44,25 @@ export class ExternalController {
       await entityManager.query<User[]>(
         `UPDATE "${tenantSchema}".users SET is_email_confirmed = $1 WHERE email = $2`,
         [true, payload.email],
+      );
+
+      // Send registration success email
+      const variables = {
+        COMPANY_NAME: payload.tenant,
+        SIGN_IN_LINK: this.dynamicUrlService.getTenantSignInUrl(
+          ContextProvider.getTenantNameSpace(),
+        ),
+        YEAR: `${new Date().getFullYear()}`,
+      };
+
+      const contentHTML = await injectVariablesToHTMLTemplate(
+        EmailTemplate.RegistrationSuccess,
+        variables,
+      );
+      await this.mailerService.sendEmail(
+        payload.email,
+        contentHTML,
+        EmailSubject.RegistrationSuccess,
       );
 
       return { ...payload };

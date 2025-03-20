@@ -14,4 +14,11 @@ export class DynamicUrlService {
 
     return `${baseUrl}/verify-email?${searchParams.toString()}`;
   }
+
+  getTenantSignInUrl(tenantNamespace: string) {
+    const { appUrl } = this.config.appConfig;
+
+    const baseUrl = appUrl.replace('{*}', tenantNamespace);
+    return `${baseUrl}/sign-in`;
+  }
 }

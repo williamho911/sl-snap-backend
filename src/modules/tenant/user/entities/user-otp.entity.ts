@@ -10,12 +10,10 @@ import {
   Unique,
 } from 'typeorm';
 import { Exclude, Expose } from 'class-transformer';
-import {
-  passwordSaltRounds,
-} from '../../../../common/constants';
+import { passwordSaltRounds } from '../../../../common/constants';
 import { RoleName } from '../users.constant';
 import * as bcrypt from 'bcrypt';
-import { OTPExpiredException } from "../users.error";
+import { OTPExpiredException } from '../users.error';
 
 @Exclude()
 @Entity({ name: 'users' })
@@ -116,7 +114,7 @@ export class UserOTP extends Base {
   }
 
   isValid(): boolean {
-    if(!this.isUsed && this.expiresAt < new Date()){
+    if (!this.isUsed && this.expiresAt < new Date()) {
       throw new OTPExpiredException();
     }
 
