@@ -5,7 +5,6 @@ import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import { User } from '../../tenant/user/entities/user-otp.entity';
-import { ContextProvider } from '../../../providers/context.provider';
 import {
   injectVariablesToHTMLTemplate,
   MailerService,
@@ -50,7 +49,7 @@ export class ExternalController {
       const variables = {
         COMPANY_NAME: payload.tenant,
         SIGN_IN_LINK: this.dynamicUrlService.getTenantSignInUrl(
-          ContextProvider.getTenantNameSpace(),
+          payload.tenant,
         ),
         YEAR: `${new Date().getFullYear()}`,
       };
