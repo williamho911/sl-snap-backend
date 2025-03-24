@@ -60,9 +60,8 @@ export class UsersController {
   @Patch()
   async updateUser(
     @Body() payload: UpdateUserDto,
-    @ActiveUser() currentUser: ActiveUserDto,
   ) {
-    await this.usersService.updateUser(payload, currentUser);
+    await this.usersService.updateUser(payload);
   }
 
   @Delete('delete')

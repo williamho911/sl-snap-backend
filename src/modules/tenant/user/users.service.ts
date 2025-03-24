@@ -179,7 +179,7 @@ export class UsersService {
     throw new MaxUserLimitReachedException(role);
   }
 
-  async updateUser(payload: UpdateUserDto, currentUser: ActiveUserDto) {
+  async updateUser(payload: UpdateUserDto) {
     const { role, id } = payload;
     const updateUser = await this.findOneByIdOrFail(id);
     if (updateUser) {
