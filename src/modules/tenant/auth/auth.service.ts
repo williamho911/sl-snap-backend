@@ -25,6 +25,7 @@ import {
   EmailSubject,
   EmailTemplate,
 } from '../../../email-templates/templates';
+import { tenantCMRS } from '../../../common/constants';
 
 @Injectable()
 export class AuthService {
@@ -82,18 +83,14 @@ export class AuthService {
     expiresAt: number;
     tenant: any;
   }> {
-    console.log('debug 1');
     const user = await this.usersService.verifyUserOTP(verifyOtp);
-    console.log('debug 2');
     const tenant = await this.proxyService.getTenant(
       ContextProvider.getTenantNameSpace(),
     );
-    console.log('debug 3');
     const tokens = await this.generateAccessTokens(user);
-    console.log('debug 4');
     return {
       ...tokens,
-      tenant,
+      tenant: { ...tenant, isBaseTenant: tenant?.slug === tenantCMRS },
     };
   }
 

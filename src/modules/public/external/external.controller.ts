@@ -48,9 +48,7 @@ export class ExternalController {
       // Send registration success email
       const variables = {
         COMPANY_NAME: payload.tenant,
-        SIGN_IN_LINK: this.dynamicUrlService.getTenantSignInUrl(
-          payload.tenant,
-        ),
+        SIGN_IN_LINK: this.dynamicUrlService.getTenantSignInUrl(payload.tenant),
         YEAR: `${new Date().getFullYear()}`,
       };
 

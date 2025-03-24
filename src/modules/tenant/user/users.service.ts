@@ -33,6 +33,8 @@ import {
 } from '../../../email-templates/templates';
 import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
 import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
+import { UpdateUserDto } from './dto/UpdateUser.dto';
+import {RedisService} from "../../../redis/redis.service";
 
 @Injectable()
 export class UsersService {
@@ -48,6 +50,7 @@ export class UsersService {
     private readonly proxyService: ProxyService,
     private readonly mailerService: MailerService,
     private readonly dynamicUrlService: DynamicUrlService,
+    private readonly redisService: RedisService
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
@@ -174,6 +177,16 @@ export class UsersService {
     }
 
     throw new MaxUserLimitReachedException(role);
+  }
+
+  async updateUser(payload: UpdateUserDto, currentUser: ActiveUserDto) {
+    const { role, id } = payload;
+    const updateUser = await this.findOneByIdOrFail(id);
+    if (updateUser) {
+      updateUser.role = role;
+      await this.usersRepository.save(updateUser);
+      await this.redisService.del(`user-${updateUser.id}`);
+    }
   }
 
   async deleteUser(currentUser: ActiveUserDto, deleteUserId: string) {
