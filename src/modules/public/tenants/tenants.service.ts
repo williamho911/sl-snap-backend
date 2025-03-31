@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Not, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Subscription, Tenant } from './tenant.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
 import { ContextProvider } from '../../../providers/context.provider';
+import { ProxyService } from '../../tenant/proxy/proxy.service';
 
 @Injectable()
 export class TenantsService {
@@ -16,6 +17,7 @@ export class TenantsService {
     @InjectRepository(Subscription)
     private readonly subscriptionRepository: Repository<Subscription>,
     private readonly dataSource: DataSource,
+    private readonly proxyService: ProxyService,
   ) {}
 
   async create(createTenantDto: CreateTenantDto) {
@@ -65,30 +67,9 @@ export class TenantsService {
   async findAll(params: {
     skip: number;
     take: number;
-  }): Promise<{ id: string; plan: any }[]> {
+  }): Promise<{ id: string }[]> {
     const { skip, take } = params;
-
-    return (
-      await this.tenantsRepository.find({
-        where: {
-          slug: Not(In(['cmrs'])),
-        },
-        relations: ['subscriptions'],
-        skip,
-        take,
-      })
-    ).map((item) => {
-      return {
-        id: item.id,
-        name: item.name,
-        slug: item.slug,
-        plan:
-          item.subscriptions.length > 0
-            ? item.subscriptions[0]?.subscriptionPlan.name
-            : ' ',
-        subscriptionEndDate: item.subscriptions[0]?.endDate || ' ',
-      };
-    });
+    return this.proxyService.getTenantsWithSubscription(skip, take);
   }
 
   async deleteTenant(id: string) {

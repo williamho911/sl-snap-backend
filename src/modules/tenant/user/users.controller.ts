@@ -3,13 +3,18 @@ import { UsersService } from './users.service';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { ActiveUser } from '../../../common/decorators/active-user.decorator';
 import { UserInviteDto } from './dto/invite-user.dto';
-import { UserEmailExistException } from './users.error';
+import {
+  ActionNotAllowedException,
+  UserEmailExistException,
+} from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
 import { RedisService } from '../../../redis/redis.service';
 import { Public } from '../../../common/decorators/public.decorator';
 import type { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
 import { DeleteUserDto } from './dto/DeleteUser.dto';
 import { UpdateUserDto } from './dto/UpdateUser.dto';
+import { RoleName } from './users.constant';
+import { tenantCMRS } from '../../../common/constants';
 
 @Controller('user')
 export class UsersController {
@@ -48,8 +53,16 @@ export class UsersController {
   }
 
   @Post('invite')
-  async createUserInvite(@Body() payload: UserInviteDto) {
+  async createUserInvite(
+    @Body() payload: UserInviteDto,
+    @ActiveUser() activeUser: ActiveUserDto,
+  ) {
     const { email } = payload;
+    const { role, tenantName } = activeUser;
+    if (role === RoleName.Admin && tenantName === tenantCMRS) {
+      throw new ActionNotAllowedException();
+    }
+
     const user = await this.usersService.findOneByEmail(email);
     if (user) {
       throw new UserEmailExistException();
@@ -58,9 +71,7 @@ export class UsersController {
   }
 
   @Patch()
-  async updateUser(
-    @Body() payload: UpdateUserDto,
-  ) {
+  async updateUser(@Body() payload: UpdateUserDto) {
     await this.usersService.updateUser(payload);
   }
 

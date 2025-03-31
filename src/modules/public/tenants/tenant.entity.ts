@@ -68,4 +68,7 @@ export class Subscription extends Base {
     onDelete: 'RESTRICT',
   })
   tenant!: Tenant;
+
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  notes: string;
 }

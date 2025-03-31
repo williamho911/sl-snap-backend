@@ -3,6 +3,7 @@ import { getPublicConnection } from '../../tenancy/tenancy.utils';
 import { ContextProvider } from '../../../providers/context.provider';
 import { Subscription, Tenant } from '../../public/tenants/tenant.entity';
 import { SubscriptionPlan } from '../../public/subscription/subscription-plan.entity';
+import { tenantCMRS } from '../../../common/constants';
 
 @Injectable()
 export class ProxyService {
@@ -12,6 +13,72 @@ export class ProxyService {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);
     return tenantRepository.find();
+  }
+
+  async getTenantsWithSubscription(skip: number, take: number) {
+    const conn = await getPublicConnection();
+    const tenantRepository = conn.getRepository(Tenant);
+
+    const getStatus = (subscriptions: Subscription[]) => {
+      const currentSubscription = subscriptions[0];
+      const currentDate = new Date();
+      if (currentSubscription) {
+        // Calculate the difference in milliseconds
+        const differenceInMs =
+          currentSubscription.endDate.getTime() - currentDate.getTime();
+
+        // Convert milliseconds to days
+        const differenceInDays = Math.ceil(
+          differenceInMs / (1000 * 60 * 60 * 24),
+        );
+        if (
+          differenceInDays <= 30 &&
+          currentSubscription.endDate > new Date()
+        ) {
+          return 'Expiring Soon';
+        }
+
+        return currentSubscription.endDate < new Date() ? 'Expired' : 'Active';
+      }
+
+      return 'Expired';
+    };
+
+    return tenantRepository
+      .createQueryBuilder('tenant')
+      .leftJoinAndSelect(
+        'tenant.subscriptions',
+        'subscription',
+        'subscription.isActive = true',
+      )
+      .leftJoinAndSelect('subscription.subscriptionPlan', 'subscriptionPlan')
+      .orderBy('subscription.createdAt', 'DESC')
+      .where('tenant.slug NOT IN (:...excludedSlugs)', {
+        excludedSlugs: [tenantCMRS],
+      })
+      .skip(skip)
+      .take(take)
+      .getMany()
+      .then((tenants) =>
+        tenants.map((tenant) => ({
+          id: tenant.id,
+          name: tenant.name,
+          slug: tenant.slug,
+          status: getStatus(tenant.subscriptions),
+          plan:
+            tenant.subscriptions.length > 0
+              ? tenant.subscriptions[0]?.subscriptionPlan
+              : null,
+          subscriptionStartDate:
+            tenant.subscriptions.length > 0
+              ? tenant.subscriptions[0]?.startDate || ' '
+              : ' ',
+          subscriptionEndDate:
+            tenant.subscriptions.length > 0
+              ? tenant.subscriptions[0]?.endDate || ' '
+              : ' ',
+        })),
+      );
   }
 
   async getTenant(slug: string) {

@@ -24,6 +24,18 @@ export class UserEmailExistException extends HttpException {
   }
 }
 
+export class ActionNotAllowedException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Action not allowed',
+        code: 'ACTION_NOT_ALLOWED',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class InvalidEmailVerificationTokenException extends HttpException {
   constructor() {
     super(
