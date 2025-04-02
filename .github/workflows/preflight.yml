@@ -17,9 +17,19 @@
       with:
         ENVIRONMENT: dev
         ECR_REPOSITORY_DEV: cmrs-dev-cmrs-api-ecr
-        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-custom-GithubOIDCRole
+        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-1
 
+    deploy-by-branch-dev-th:
+      if: ${{ (github.ref == 'refs/heads/dev') }}
+      uses: ./.github/workflows/deployment-dev.yml
+      secrets: inherit
+      with:
+        ENVIRONMENT: dev-th
+        ECR_REPOSITORY_DEV: cmrs-dev-th-cmrs-api-ecr
+        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+        REGION: ap-southeast-7
+        
     deploy_develop:
       if: ${{ (contains(github.event.pull_request.labels.*.name, 'trigger-deploy-to-dev')) }}
       uses: ./.github/workflows/deployment-dev.yml
@@ -27,9 +37,19 @@
       with:
         ENVIRONMENT: dev
         ECR_REPOSITORY_DEV: cmrs-dev-cmrs-api-ecr
-        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-custom-GithubOIDCRole
+        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-1
 
+    deploy_develop_th:
+      if: ${{ (contains(github.event.pull_request.labels.*.name, 'trigger-deploy-to-dev')) }}
+      uses: ./.github/workflows/deployment-dev.yml
+      secrets: inherit
+      with:
+        ENVIRONMENT: dev-th
+        ECR_REPOSITORY_DEV: cmrs-dev-th-cmrs-api-ecr
+        IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+        REGION: ap-southeast-7
+        
     remove_label_if_exists_dev:
       if: ${{ (contains(github.event.pull_request.labels.*.name, 'trigger-deploy-to-dev')) }}
       runs-on: oozou-eks-runner
