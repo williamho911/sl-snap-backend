@@ -16,7 +16,7 @@
       secrets: inherit
       with:
         ENVIRONMENT: dev
-        ECR_REPOSITORY_DEV: cmrs-dev-cmrs-api-ecr
+        ECR_REPOSITORY_APP_DEV: cmrs-dev-cmrs-api-ecr
         IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-1
 
@@ -26,7 +26,7 @@
       secrets: inherit
       with:
         ENVIRONMENT: dev-th
-        ECR_REPOSITORY_DEV: cmrs-dev-th-cmrs-api-ecr
+        ECR_REPOSITORY_APP_DEV: cmrs-dev-th-cmrs-api-ecr
         IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-7
         
@@ -36,7 +36,7 @@
       secrets: inherit
       with:
         ENVIRONMENT: dev
-        ECR_REPOSITORY_DEV: cmrs-dev-cmrs-api-ecr
+        ECR_REPOSITORY_APP_DEV: cmrs-dev-cmrs-api-ecr
         IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-1
 
@@ -46,7 +46,7 @@
       secrets: inherit
       with:
         ENVIRONMENT: dev-th
-        ECR_REPOSITORY_DEV: cmrs-dev-th-cmrs-api-ecr
+        ECR_REPOSITORY_APP_DEV: cmrs-dev-th-cmrs-api-ecr
         IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
         REGION: ap-southeast-7
         
