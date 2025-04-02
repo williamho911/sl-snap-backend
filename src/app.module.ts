@@ -4,19 +4,30 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { ClsModule } from 'nestjs-cls';
 import { SharedModule } from './shared/shared.module';
 import { ApiConfigService } from './shared/services/api-config.service';
+import { DatabaseModule } from './database';
+import { TenantsModule } from './modules/public/tenants/tenants.module';
+import { AuthModule } from './modules/tenant/auth/auth.module';
+import { RedisModule } from './redis/redis.module';
+import { SubscriptionModule } from './modules/public/subscription/subscription.module';
+import { TenancyModule } from './modules/tenancy/tenancy.module';
+import { UsersModule } from './modules/tenant/user/users.module';
+import { ExternalModule } from './modules/public/external/external.module';
+import { ProxyModule } from './modules/tenant/proxy/proxy.module';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 
 @Module({
   imports: [
-    // AuthModule,
-    // RedisModule,
-    // SubscriptionModule,
-    // DatabaseModule,
-    // TenantsModule,
-    // TenancyModule,
-    // UsersModule,
+    AuthModule,
+    RedisModule,
+    SubscriptionModule,
+    DatabaseModule,
+    TenantsModule,
+    TenancyModule,
+    UsersModule,
     SharedModule,
-    // ExternalModule,
-    // ProxyModule,
+    ExternalModule,
+    ProxyModule,
     ClsModule.forRoot({
       global: true,
       middleware: {
@@ -36,10 +47,10 @@ import { ApiConfigService } from './shared/services/api-config.service';
     }),
   ],
   providers: [
-    // {
-    //   provide: APP_GUARD,
-    //   useClass: JwtAuthGuard,
-    // },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
   ],
 })
 export class AppModule {}

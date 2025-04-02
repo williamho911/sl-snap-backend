@@ -1,4 +1,4 @@
-import { Column, Entity, ManyToOne, OneToMany } from 'typeorm';
+import { Column, Entity, ManyToMany, ManyToOne, OneToMany } from 'typeorm';
 
 import { Base } from '../../../common/entities/abstract.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
@@ -15,6 +15,24 @@ export class Tenant extends Base {
   subscriptions: Subscription[];
 }
 
+@Entity({ name: 'modules' })
+export class Module extends Base {
+  @Column({ type: 'varchar', length: 100, nullable: false })
+  name!: string;
+
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
+  identifier!: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  description: string;
+
+  @ManyToMany(
+    () => SubscriptionPlan,
+    (subscriptionPlan) => subscriptionPlan.modules,
+  )
+  subscriptionPlans: SubscriptionPlan[];
+}
+
 @Entity({ name: 'subscriptions' })
 export class Subscription extends Base {
   @Column()
@@ -25,6 +43,15 @@ export class Subscription extends Base {
     eager: true,
   })
   subscriptionPlan!: SubscriptionPlan;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  originalPrice!: number;
+
+  @Column({ type: 'decimal', precision: 5, scale: 2, default: 0 })
+  discountPercentage: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  finalPrice!: number;
 
   @Column('timestamptz')
   startDate: Date;
@@ -41,4 +68,7 @@ export class Subscription extends Base {
     onDelete: 'RESTRICT',
   })
   tenant!: Tenant;
+
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  notes: string;
 }

@@ -3,13 +3,20 @@ import { Global, Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { ApiConfigService } from './services/api-config.service';
 import { EncryptionService } from './services/encryption.service';
-import {SharedController} from "./shared.controller";
+import { HealthController, SharedController } from './shared.controller';
+import { MailerService } from './services/mailer.service';
+import { DynamicUrlService } from './services/dynamic-url.service';
 
-const providers: Provider[] = [ApiConfigService, EncryptionService];
+const providers: Provider[] = [
+  ApiConfigService,
+  EncryptionService,
+  MailerService,
+  DynamicUrlService,
+];
 
 @Global()
 @Module({
-  controllers: [SharedController],
+  controllers: [SharedController, HealthController],
   providers,
   imports: [CqrsModule],
   exports: [...providers, CqrsModule],

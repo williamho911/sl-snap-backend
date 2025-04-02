@@ -20,7 +20,7 @@ export async function getTenantConnection(
     ...(tenantConnectionConfig as PostgresConnectionOptions),
     name: connectionName,
     schema: connectionName,
-    poolSize: 10,
+    poolSize: 20,
   });
 }
 
@@ -39,6 +39,6 @@ export async function getPublicConnection() {
     ...(connectionConfig as PostgresConnectionOptions),
     name: 'public',
     schema: 'public',
-    poolSize: 5,
+    poolSize: 20,
   });
 }

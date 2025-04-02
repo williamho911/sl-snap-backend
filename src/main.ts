@@ -16,10 +16,16 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { TenantInterceptor } from './interceptors/tenant-interceptor.service';
-import { QueryFailedFilter } from './filters/query-failed.filter';
-import { HttpExceptionFilter } from './filters/bad-request.filter';
+// import { QueryFailedFilter } from './filters/query-failed.filter';
+// import { HttpExceptionFilter } from './filters/bad-request.filter';
+
+import moment from 'moment';
+import 'moment-timezone';
 
 export async function bootstrap(): Promise<NestExpressApplication> {
+  const timezone = process.env.TZ || 'Asia/Hong_Kong';
+  moment.tz.setDefault(timezone);
+
   initializeTransactionalContext();
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
@@ -37,10 +43,10 @@ export async function bootstrap(): Promise<NestExpressApplication> {
 
   const reflector = app.get(Reflector);
 
-  app.useGlobalFilters(
-    new HttpExceptionFilter(reflector),
-    new QueryFailedFilter(reflector),
-  );
+  // app.useGlobalFilters(
+  //   new HttpExceptionFilter(reflector),
+  //   new QueryFailedFilter(reflector),
+  // );
 
   app.useGlobalInterceptors(
     new ClassSerializerInterceptor(reflector),
@@ -74,6 +80,11 @@ export async function bootstrap(): Promise<NestExpressApplication> {
   await app.listen(port);
 
   console.info(`server running on ${await app.getUrl()}`);
+  console.log(`Timezone set to: ${moment.tz.guess()}`);
+  console.log(
+    `Current time in ${timezone}: ${moment().format('YYYY-MM-DD HH:mm:ss')}`,
+  );
+  console.log('new date', new Date());
 
   return app;
 }

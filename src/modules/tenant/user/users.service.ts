@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Connection, IsNull, Repository } from 'typeorm';
 
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
@@ -12,16 +12,33 @@ import {
   InvalidEmailVerificationTokenException,
   InvalidOTPException,
   MaxUserLimitReachedException,
+  UserDeletionException,
 } from './users.error';
-import { UserEmailNotFoundException } from '../auth/auth.error';
+import {
+  TenantNotFoundException,
+  UserEmailNotFoundException,
+} from '../auth/auth.error';
 import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
 import { RoleName } from './users.constant';
 import { tenantCMRS } from '../../../common/constants';
 import { ProxyService } from '../proxy/proxy.service';
 import { ContextProvider } from '../../../providers/context.provider';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
+import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
+import { UpdateUserDto } from './dto/UpdateUser.dto';
+import { RedisService } from '../../../redis/redis.service';
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
   private readonly connection: Connection;
   private readonly usersRepository: Repository<User>;
   private readonly userOTPRepository: Repository<UserOTP>;
@@ -31,6 +48,9 @@ export class UsersService {
     @Inject(CONNECTION) connection: Connection,
     private readonly encryptionService: EncryptionService,
     private readonly proxyService: ProxyService,
+    private readonly mailerService: MailerService,
+    private readonly dynamicUrlService: DynamicUrlService,
+    private readonly redisService: RedisService,
   ) {
     this.connection = connection;
     this.usersRepository = connection.getRepository(User);
@@ -103,7 +123,7 @@ export class UsersService {
     return null;
   }
 
-  async verifyUserOTP(verifyOtp: VerifyOtpDto): Promise<User> {
+  async verifyUserOTP(verifyOtp: VerifyOtpDto): Promise<User | undefined> {
     const { code, ref } = verifyOtp;
     const userOTP = await this.userOTPRepository.findOne({
       where: { code, isUsed: false, id: ref },
@@ -124,6 +144,8 @@ export class UsersService {
   }
 
   async canInviteUserOrFail(role: RoleName) {
+    if (ContextProvider.isCMRSTenant()) return true;
+
     const currentSubscriptionPlan =
       await this.proxyService.getCurrentTenantSubscription();
 
@@ -141,6 +163,11 @@ export class UsersService {
           where: { role: RoleName.User },
         });
         maxAllowed = currentSubscriptionPlan.maxUsers;
+      } else if (role === RoleName.Admin) {
+        currentCount = await this.usersRepository.count({
+          where: { role: RoleName.UserAdmin },
+        });
+        maxAllowed = currentSubscriptionPlan.maxUsers;
       }
 
       // Check if adding one more user would exceed the limit
@@ -152,11 +179,72 @@ export class UsersService {
     throw new MaxUserLimitReachedException(role);
   }
 
+  async updateUser(payload: UpdateUserDto) {
+    const { role, id } = payload;
+    const updateUser = await this.findOneByIdOrFail(id);
+    if (updateUser) {
+      updateUser.role = role;
+      await this.usersRepository.save(updateUser);
+      await this.redisService.del(`user-${updateUser.id}`);
+    }
+  }
+
+  async deleteUser(currentUser: ActiveUserDto, deleteUserId: string) {
+    let errorMessage = null;
+    const deleteUser = await this.findOneByIdOrFail(deleteUserId);
+    // Top Level check
+    if (deleteUser.id === currentUser.id) {
+      errorMessage = `Cannot delete yourself`;
+    } else if (deleteUser.role === currentUser.role) {
+      errorMessage = `No permission to delete user with same role`;
+    }
+
+    // Role level
+    switch (currentUser.role) {
+      case RoleName.Superuser: {
+        break;
+      }
+      case RoleName.Admin: {
+        if (deleteUser.role === RoleName.Superuser) {
+          errorMessage = `No permission to delete user with higher authority.`;
+        }
+        break;
+      }
+      case RoleName.UserAdmin: {
+        if (
+          deleteUser.role === RoleName.Superuser ||
+          deleteUser.role === RoleName.UserAdmin
+        ) {
+          errorMessage = `No permission to delete user with higher authority.`;
+        }
+        break;
+      }
+      case RoleName.User: {
+        errorMessage = `Not permission to delete any system user.`;
+        break;
+      }
+    }
+
+    if (errorMessage) {
+      this.logger.log(errorMessage);
+      throw new UserDeletionException(errorMessage);
+    }
+
+    await this.usersRepository.softDelete({ id: deleteUserId });
+  }
+
   async createUserInvite(userInvite: UserInviteDto) {
     const { email, role } = userInvite;
 
     // check if user creation limit reached for the tenant.
     await this.canInviteUserOrFail(role);
+
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
+    );
+    if (!tenant) {
+      throw new TenantNotFoundException();
+    }
 
     const user = new User();
     user.role = role;
@@ -170,6 +258,7 @@ export class UsersService {
       );
     }
 
+    let token = '';
     await this.connection.transaction(async (entityManager) => {
       const userCreated = await entityManager.save(User, user);
       const userInviteCreated = UserInvite.createUserInvite(userCreated);
@@ -178,17 +267,35 @@ export class UsersService {
         email: email,
         userId: userCreated.id,
       };
-      const token = this.encryptionService.encrypt(message);
+      token = this.encryptionService.encrypt(message);
       userInviteCreated.token = encodeURIComponent(token);
       await entityManager.save(UserInvite, userInviteCreated);
     });
+
+    const variables = {
+      COMPANY_NAME: tenant.name,
+      VERIFY_LINK: this.dynamicUrlService.getEmailVerificationUrl(
+        token,
+        ContextProvider.getTenantNameSpace(),
+      ),
+      ROLE:
+        Object.entries(RoleName).find(([, value]) => value === role)?.[0] || '',
+    };
+
+    const contentHTML = await injectVariablesToHTMLTemplate(
+      EmailTemplate.UserEmailVerification,
+      variables,
+    );
+    await this.mailerService.sendEmail(
+      email,
+      contentHTML,
+      EmailSubject.UserEmailVerification,
+    );
   }
 
   async getUserTenants(activeUser: ActiveUserData) {
     if (activeUser.role === RoleName.Superuser) {
-      return await this.connection.query(
-        `SELECT id, name, slug FROM public.tenants`,
-      );
+      return await this.proxyService.getAllTenants();
     }
 
     const userTenants: { slug: string }[] = await this.connection.query(

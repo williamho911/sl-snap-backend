@@ -6,7 +6,8 @@ import { getTenantConnection } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Subscription, Tenant } from './tenant.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
-import {ContextProvider} from "../../../providers/context.provider";
+import { ContextProvider } from '../../../providers/context.provider';
+import { ProxyService } from '../../tenant/proxy/proxy.service';
 
 @Injectable()
 export class TenantsService {
@@ -16,13 +17,14 @@ export class TenantsService {
     @InjectRepository(Subscription)
     private readonly subscriptionRepository: Repository<Subscription>,
     private readonly dataSource: DataSource,
+    private readonly proxyService: ProxyService,
   ) {}
 
   async create(createTenantDto: CreateTenantDto) {
     await this.dataSource.transaction(async (entityManager) => {
       let tenant = new Tenant();
       tenant.name = createTenantDto.name;
-      tenant.slug = createTenantDto.name;
+      tenant.slug = createTenantDto.name.replace(/ /g, '_');
       tenant = await entityManager.save(Tenant, tenant);
 
       const subscriptionPlan = await entityManager.findOne(SubscriptionPlan, {
@@ -36,6 +38,11 @@ export class TenantsService {
         const createSubscription = new Subscription();
         createSubscription.tenant = tenant;
         createSubscription.startDate = createTenantDto.startDate;
+        createSubscription.originalPrice = subscriptionPlan.price;
+        createSubscription.discountPercentage = createTenantDto.discount;
+        const discountAmount =
+          (subscriptionPlan.price * (createTenantDto.discount || 0)) / 100;
+        createSubscription.finalPrice = subscriptionPlan.price - discountAmount;
         const startDate = new Date(createTenantDto.startDate);
         createSubscription.endDate = new Date(
           startDate.setMonth(startDate.getMonth() + duration),
@@ -60,30 +67,15 @@ export class TenantsService {
   async findAll(params: {
     skip: number;
     take: number;
-  }): Promise<{ id: string; plan: any }[]> {
+  }): Promise<{ id: string }[]> {
     const { skip, take } = params;
-
-    return (
-      await this.tenantsRepository.find({
-        relations: ['subscriptions'],
-        skip,
-        take,
-      })
-    ).map((item) => {
-      return {
-        id: item.id,
-        name: item.name,
-        plan:
-          item.subscriptions.length > 0
-            ? item.subscriptions[0]?.subscriptionPlan.name
-            : ' ',
-        subscriptionEndDate: item.subscriptions[0]?.endDate || ' ',
-      };
-    });
+    return this.proxyService.getTenantsWithSubscription(skip, take);
   }
 
   async deleteTenant(id: string) {
-    await this.tenantsRepository.softDelete({ id });
+    const tenant = await this.tenantsRepository.findOne({ where: { id } });
+    if (tenant && tenant.slug !== 'cmrs')
+      await this.tenantsRepository.softDelete({ id });
   }
 
   async subscriptionExpiry() {
@@ -106,6 +98,6 @@ export class TenantsService {
       }
     }
 
-    return null
+    return null;
   }
 }

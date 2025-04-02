@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { SignInDto } from './dto/sign-in.dto';
@@ -12,42 +12,43 @@ import {
   TenantNotFoundException,
   UserEmailNotFoundException,
 } from './auth.error';
-import { Connection } from 'typeorm';
-import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import { ContextProvider } from '../../../providers/context.provider';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { Tenant } from '../../public/tenants/tenant.entity';
 import { User } from '../user/entities/user-otp.entity';
+import { ProxyService } from '../proxy/proxy.service';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { tenantCMRS } from '../../../common/constants';
 
 @Injectable()
 export class AuthService {
-  private readonly dbConnection: Connection;
-
   constructor(
-    @Inject(CONNECTION) connection: Connection,
     private readonly configService: ApiConfigService,
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
-  ) {
-    this.dbConnection = connection;
-  }
+    private readonly proxyService: ProxyService,
+    private readonly mailerService: MailerService,
+  ) {}
 
   async signIn(
     signInDto: SignInDto,
   ): Promise<{ ref: string; tenant?: Tenant }> {
     const { email } = signInDto;
 
-    const tenants: Tenant[] = await this.dbConnection.query(
-      `SELECT id, name, slug from public.tenants WHERE slug = $1 LIMIT 1`,
-      [ContextProvider.getTenantNameSpace()],
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
     );
-
-    if (tenants.length === 0) {
+    if (!tenant) {
       throw new TenantNotFoundException();
     }
-
-    console.log('non tenanted result', tenants);
 
     const user = await this.usersService.findOneByEmailOrFail(email);
     if (!user) {
@@ -55,10 +56,23 @@ export class AuthService {
     }
 
     const userOTP = await this.usersService.createOTP(user);
+    // send OTP email to user.
+    const variables = {
+      OTP_CODE: userOTP.code,
+      COMPANY_NAME: tenant.name,
+    };
+
+    const contentHTML = await injectVariablesToHTMLTemplate(
+      EmailTemplate.LoginOTP,
+      variables,
+    );
+    await this.mailerService.sendEmail(
+      email,
+      contentHTML,
+      EmailSubject.UserOTPVerification,
+    );
     return {
-      tenant: tenants.find(
-        (t) => (t.name = ContextProvider.getTenantNameSpace()),
-      ),
+      tenant,
       ref: userOTP.id,
     };
   }
@@ -70,15 +84,13 @@ export class AuthService {
     tenant: any;
   }> {
     const user = await this.usersService.verifyUserOTP(verifyOtp);
-    const tenants: { id: string; name: string }[] =
-      await this.dbConnection.query(`SELECT id, name from public.tenants`);
+    const tenant = await this.proxyService.getTenant(
+      ContextProvider.getTenantNameSpace(),
+    );
     const tokens = await this.generateAccessTokens(user);
-
     return {
       ...tokens,
-      tenant: tenants.find(
-        (t) => (t.name = ContextProvider.getTenantNameSpace()),
-      ),
+      tenant: { ...tenant, isBaseTenant: tenant?.slug === tenantCMRS },
     };
   }
 
@@ -101,16 +113,16 @@ export class AuthService {
   }
 
   async generateAccessTokens(
-    user: Partial<User | ActiveUserData>,
+    user: Partial<User | ActiveUserData> | undefined,
   ): Promise<{ accessToken: string; refreshToken: string; expiresAt: number }> {
     const tokenId = randomUUID();
 
     const tenantSubDomain = ContextProvider.getTenantNameSpace();
-    await this.redisService.set(`user-${tenantSubDomain}-${user.id}`, tokenId);
+    await this.redisService.set(`user-${tenantSubDomain}-${user?.id}`, tokenId);
     const payload = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
+      id: user?.id,
+      email: user?.email,
+      role: user?.role,
       tenantName: tenantSubDomain,
       tokenId,
     } as ActiveUserData;

@@ -25,7 +25,7 @@ export class TenantsController {
   }
 
   @Get()
-  @Roles(RoleName.Superuser)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
   findAll(@Query() query: TenantSearchQueryDto): Promise<any[]> {
     const { skip, take } = getPaginationRequestParams(query);
     return this.tenantsService.findAll({ skip, take });
@@ -38,7 +38,8 @@ export class TenantsController {
   }
 
   @Get('subscription-expiry')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
   getSubscriptionExpiry() {
-    return this.tenantsService.subscriptionExpiry()
+    return this.tenantsService.subscriptionExpiry();
   }
 }

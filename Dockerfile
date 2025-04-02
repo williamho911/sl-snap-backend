@@ -2,6 +2,10 @@ ARG NODE_VERSION=22.11.0
 
 FROM node:$NODE_VERSION-alpine AS builder
 
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Hong_Kong
+
+# Set working directory
 WORKDIR /usr/src/app
 
 RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
@@ -21,6 +25,7 @@ FROM node:$NODE_VERSION-alpine as deploy
 RUN addgroup -g 1001 -S nodejs
 RUN adduser -S nestjs -u 1001
 
+# Set working directory
 WORKDIR /usr/src/app
 COPY --from=builder --chown=nestjs:nodejs /usr/src/app/yarn.lock /usr/src/app/
 COPY --from=builder --chown=nestjs:nodejs /usr/src/app/package*.json /usr/src/app/

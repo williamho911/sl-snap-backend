@@ -24,6 +24,18 @@ export class UserEmailExistException extends HttpException {
   }
 }
 
+export class ActionNotAllowedException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Action not allowed',
+        code: 'ACTION_NOT_ALLOWED',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class InvalidEmailVerificationTokenException extends HttpException {
   constructor() {
     super(
@@ -48,6 +60,18 @@ export class InvalidOTPException extends HttpException {
   }
 }
 
+export class OTPExpiredException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'OTP has expired, please retry again.',
+        code: 'EXPIRED_OTP',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class MaxUserLimitReachedException extends HttpException {
   constructor(role: string) {
     super(
@@ -56,6 +80,18 @@ export class MaxUserLimitReachedException extends HttpException {
         code: 'MAX_USER_LIMIT_REACHED',
       },
       HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+export class UserDeletionException extends HttpException {
+  constructor(message: string) {
+    super(
+      {
+        message,
+        code: 'USER_DELETION_NOT_ALLOWED',
+      },
+      HttpStatus.FORBIDDEN,
     );
   }
 }

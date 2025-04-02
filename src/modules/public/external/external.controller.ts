@@ -5,19 +5,30 @@ import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { EncryptionService } from '../../../shared/services/encryption.service';
 import { User } from '../../tenant/user/entities/user-otp.entity';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
 
 @Controller('external')
 export class ExternalController {
   constructor(
     @InjectDataSource() private connection: DataSource,
     private readonly encryptionService: EncryptionService,
+    private readonly dynamicUrlService: DynamicUrlService,
+    private readonly mailerService: MailerService,
   ) {}
 
   @Public()
   @Get('/verify-email')
   @ApiOkResponse({ description: 'Email verification successfully' })
   async verifyEmail(@Query('token') token: string) {
-    await this.connection.transaction(async (entityManager) => {
+    return await this.connection.transaction(async (entityManager) => {
       const data = this.encryptionService.decrypt(token);
 
       const payload: { email: string; tenant: string; userId: string } =
@@ -33,6 +44,25 @@ export class ExternalController {
         `UPDATE "${tenantSchema}".users SET is_email_confirmed = $1 WHERE email = $2`,
         [true, payload.email],
       );
+
+      // Send registration success email
+      const variables = {
+        COMPANY_NAME: payload.tenant,
+        SIGN_IN_LINK: this.dynamicUrlService.getTenantSignInUrl(payload.tenant),
+        YEAR: `${new Date().getFullYear()}`,
+      };
+
+      const contentHTML = await injectVariablesToHTMLTemplate(
+        EmailTemplate.RegistrationSuccess,
+        variables,
+      );
+      await this.mailerService.sendEmail(
+        payload.email,
+        contentHTML,
+        EmailSubject.RegistrationSuccess,
+      );
+
+      return { ...payload };
     });
   }
 }

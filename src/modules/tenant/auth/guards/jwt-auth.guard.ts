@@ -9,10 +9,9 @@ import { Reflector } from '@nestjs/core';
 import { ActiveUserData } from '../../../../common/interfaces/active-user-data.interface';
 import { REQUEST_USER_KEY, roleGuardKey } from '../../../../common/constants';
 import { ApiConfigService } from '../../../../shared/services/api-config.service';
-import { RedisService } from '../../../../redis/redis.service';
 import { RoleName } from '../../user/users.constant';
 import { NoPermissionException } from '../auth.error';
-import { ContextProvider } from '../../../../providers/context.provider';
+import { RedisService } from '../../../../redis/redis.service';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -43,14 +42,6 @@ export class JwtAuthGuard implements CanActivate {
       const payload = await this.jwtService.verifyAsync<ActiveUserData>(token, {
         secret: jwtSecret,
       });
-
-      const tenantSubDomain = ContextProvider.getTenantNameSpace();
-      if (
-        payload.tenantName !== 'cmrs' &&
-        tenantSubDomain !== payload.tenantName
-      ) {
-        throw new UnauthorizedException('Authorization token is not valid');
-      }
 
       const isValidToken = await this.redisService.validateToken(
         `user-${payload.tenantName}-${payload.id}`,

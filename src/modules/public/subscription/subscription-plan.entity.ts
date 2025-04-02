@@ -1,5 +1,6 @@
-import { Column, Entity } from 'typeorm';
+import { Column, Entity, JoinTable, ManyToMany } from 'typeorm';
 import { Base } from '../../../common/entities/abstract.entity';
+import { Module } from '../tenants/tenant.entity';
 
 @Entity({ name: 'subscription_plans' })
 export class SubscriptionPlan extends Base {
@@ -17,4 +18,12 @@ export class SubscriptionPlan extends Base {
 
   @Column({ type: 'decimal', precision: 12, scale: 2, nullable: false })
   price!: number;
+
+  @ManyToMany(() => Module, (module) => module.subscriptionPlans)
+  @JoinTable({
+    name: 'subscription_plan_modules',
+    joinColumn: { name: 'subscription_plan_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'module_id', referencedColumnName: 'id' },
+  })
+  modules: Module[];
 }

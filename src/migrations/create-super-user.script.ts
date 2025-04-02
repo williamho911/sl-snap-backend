@@ -9,7 +9,7 @@ createSuperUser().catch((err) => {
 });
 
 async function createSuperUser() {
-  const schemaName = `demo`;
+  const schemaName = `cmrs`;
 
   const tenantedConnection = await getTenantConnection(schemaName);
   await tenantedConnection.runMigrations();
