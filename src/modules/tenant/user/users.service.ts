@@ -35,6 +35,7 @@ import { DynamicUrlService } from '../../../shared/services/dynamic-url.service'
 import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
 import { UpdateUserDto } from './dto/UpdateUser.dto';
 import { RedisService } from '../../../redis/redis.service';
+import {getTenantConnection} from "../../tenancy/tenancy.utils";
 
 @Injectable()
 export class UsersService {
@@ -270,6 +271,14 @@ export class UsersService {
       token = this.encryptionService.encrypt(message);
       userInviteCreated.token = encodeURIComponent(token);
       await entityManager.save(UserInvite, userInviteCreated);
+    });
+
+    // Create demo user account to tenant
+    [...tenantSet].map(async (tenantSlug) => {
+      const tenantConn = await getTenantConnection(tenantSlug);
+      await tenantConn.transaction(async entityManager => {
+        await entityManager.save(User, {...user, isEmailConfirmed: true});
+      });
     });
 
     const variables = {
