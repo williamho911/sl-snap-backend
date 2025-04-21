@@ -52,7 +52,7 @@ export class TenantsService {
       }
 
       // Create a new schema for the tenant
-      const schemaName = `tenant_${tenant.name}`;
+      const schemaName = `tenant_${tenant.slug}`;
       await this.dataSource.query(
         `CREATE SCHEMA IF NOT EXISTS "${schemaName}"`,
       );
