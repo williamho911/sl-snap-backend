@@ -268,7 +268,8 @@ export class UsersService {
     [...tenantSet].map(async (tenantSlug) => {
       const tenantConn = await getTenantConnection(tenantSlug);
       await tenantConn.transaction(async entityManager => {
-        await entityManager.save(User, {...user, isEmailConfirmed: true, role: RoleName.UserAdmin});
+        const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin
+        await entityManager.save(User, {...user, isEmailConfirmed: true, role});
       });
     });
 
