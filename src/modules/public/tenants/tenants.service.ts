@@ -58,7 +58,7 @@ export class TenantsService {
       );
 
       // Initialize the tenant connection and run migrations
-      const tenantedConnection = await getTenantConnection(tenant.name);
+      const tenantedConnection = await getTenantConnection(tenant.slug);
       await tenantedConnection.runMigrations();
       await tenantedConnection.destroy();
     });
