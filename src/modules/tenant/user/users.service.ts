@@ -1,40 +1,31 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Connection, IsNull, Repository } from 'typeorm';
+import {Inject, Injectable, Logger} from '@nestjs/common';
+import {Connection, IsNull, Repository} from 'typeorm';
 
-import { CONNECTION } from '../../tenancy/tenancy.symbols';
-import { UserNotFoundException } from '../../../exceptions/user-not-found.exception';
-import { User, UserOTP, UserTenant } from './entities/user-otp.entity';
-import { VerifyOtpDto } from '../auth/dto/verify-otp.dto';
-import { UserInviteDto } from './dto/invite-user.dto';
-import { UserInvite } from './entities/user-invite.entity';
-import { EncryptionService } from '../../../shared/services/encryption.service';
+import {CONNECTION} from '../../tenancy/tenancy.symbols';
+import {UserNotFoundException} from '../../../exceptions/user-not-found.exception';
+import {User, UserOTP, UserTenant} from './entities/user-otp.entity';
+import {VerifyOtpDto} from '../auth/dto/verify-otp.dto';
+import {UserInviteDto} from './dto/invite-user.dto';
+import {UserInvite} from './entities/user-invite.entity';
+import {EncryptionService} from '../../../shared/services/encryption.service';
 import {
   InvalidEmailVerificationTokenException,
   InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
 } from './users.error';
-import {
-  TenantNotFoundException,
-  UserEmailNotFoundException,
-} from '../auth/auth.error';
-import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
-import { RoleName } from './users.constant';
-import { tenantCMRS } from '../../../common/constants';
-import { ProxyService } from '../proxy/proxy.service';
-import { ContextProvider } from '../../../providers/context.provider';
-import {
-  injectVariablesToHTMLTemplate,
-  MailerService,
-} from '../../../shared/services/mailer.service';
-import {
-  EmailSubject,
-  EmailTemplate,
-} from '../../../email-templates/templates';
-import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
-import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
-import { UpdateUserDto } from './dto/UpdateUser.dto';
-import { RedisService } from '../../../redis/redis.service';
+import {TenantNotFoundException, UserEmailNotFoundException,} from '../auth/auth.error';
+import {ActiveUserData} from '../../../common/interfaces/active-user-data.interface';
+import {RoleName} from './users.constant';
+import {tenantCMRS} from '../../../common/constants';
+import {ProxyService} from '../proxy/proxy.service';
+import {ContextProvider} from '../../../providers/context.provider';
+import {injectVariablesToHTMLTemplate, MailerService,} from '../../../shared/services/mailer.service';
+import {EmailSubject, EmailTemplate,} from '../../../email-templates/templates';
+import {DynamicUrlService} from '../../../shared/services/dynamic-url.service';
+import {ActiveUserDto} from '../../../common/dto/ActiveUser.dto';
+import {UpdateUserDto} from './dto/UpdateUser.dto';
+import {RedisService} from '../../../redis/redis.service';
 import {getTenantConnection} from "../../tenancy/tenancy.utils";
 
 @Injectable()
@@ -277,7 +268,7 @@ export class UsersService {
     [...tenantSet].map(async (tenantSlug) => {
       const tenantConn = await getTenantConnection(tenantSlug);
       await tenantConn.transaction(async entityManager => {
-        await entityManager.save(User, {...user, isEmailConfirmed: true});
+        await entityManager.save(User, {...user, isEmailConfirmed: true, role: RoleName.UserAdmin});
       });
     });
 
