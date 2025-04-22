@@ -95,7 +95,7 @@ export class SubscriptionPlanService {
     tenantId: string;
   }) {
     const { skip, take, tenantId } = params;
-    console.log(skip, take, 'RSSS', tenantId)
+    console.log(skip, take, 'RSSS', tenantId);
     const [items, count] = await this.subscriptionRepository
       .createQueryBuilder('subscription')
       .leftJoinAndSelect('subscription.subscriptionPlan', 'subscriptionPlan')
@@ -105,9 +105,9 @@ export class SubscriptionPlanService {
       .orderBy('subscription.createdAt', 'DESC')
       .skip(skip)
       .take(take)
-      .getManyAndCount()
+      .getManyAndCount();
 
-    return { items, count }
+    return { items, count };
   }
 
   private setSubscriptionPeriod(

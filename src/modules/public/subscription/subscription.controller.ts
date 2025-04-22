@@ -1,4 +1,4 @@
-import {Body, Controller, Get, Param, Post, Query} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { SubscriptionPlanService } from './subscription.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { Public } from '../../../common/decorators/public.decorator';
@@ -8,13 +8,11 @@ import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { PlanSearchQueryDto } from './dto/PlanSearchQuery.dto';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
 import { RenewSubscriptionDto } from './dto/RenewSubscriptionDto';
-import {GetSubscriptionHistoryDto} from "./dto/GetSubscriptionHistory.dto";
+import { GetSubscriptionHistoryDto } from './dto/GetSubscriptionHistory.dto';
 
 @Controller('subscriptions')
 export class SubscriptionsController {
-  constructor(
-    private readonly subscriptionService: SubscriptionPlanService,
-  ) {}
+  constructor(private readonly subscriptionService: SubscriptionPlanService) {}
 
   @Public()
   @Get('plans')
@@ -44,8 +42,15 @@ export class SubscriptionsController {
 
   @Get(':tenantId/history')
   @Roles(RoleName.Superuser)
-  getSubscriptionHistory(@Query() query: GetSubscriptionHistoryDto, @Param('tenantId') tenantId: string) {
+  getSubscriptionHistory(
+    @Query() query: GetSubscriptionHistoryDto,
+    @Param('tenantId') tenantId: string,
+  ) {
     const { skip, take } = getPaginationRequestParams(query);
-    return this.subscriptionService.getSubscriptionHistory({ skip, take, tenantId });
+    return this.subscriptionService.getSubscriptionHistory({
+      skip,
+      take,
+      tenantId,
+    });
   }
 }

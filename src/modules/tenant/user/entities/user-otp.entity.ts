@@ -49,6 +49,7 @@ export class User extends Base {
   @OneToMany(() => UserOTP, (userOtp) => userOtp.user, { cascade: true })
   userOTPs: UserOTP[];
 
+  @Expose()
   @OneToMany(() => UserTenant, (userTenant) => userTenant.user, {
     cascade: true,
   })

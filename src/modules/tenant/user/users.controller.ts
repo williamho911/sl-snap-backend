@@ -3,9 +3,7 @@ import { UsersService } from './users.service';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { ActiveUser } from '../../../common/decorators/active-user.decorator';
 import { UserInviteDto } from './dto/invite-user.dto';
-import {
-  UserEmailExistException,
-} from './users.error';
+import { UserEmailExistException } from './users.error';
 import { User, UserTenant } from './entities/user-otp.entity';
 import { RedisService } from '../../../redis/redis.service';
 import { Public } from '../../../common/decorators/public.decorator';
@@ -33,7 +31,7 @@ export class UsersController {
   }
 
   @Get()
-  async findAll(): Promise<User[]> {
+  async findAll() {
     return await this.usersService.findAll();
   }
 
@@ -50,9 +48,7 @@ export class UsersController {
   }
 
   @Post('invite')
-  async createUserInvite(
-    @Body() payload: UserInviteDto,
-  ) {
+  async createUserInvite(@Body() payload: UserInviteDto) {
     const { email } = payload;
     // if (role === RoleName.Admin && tenantName === tenantCMRS) {
     //   throw new ActionNotAllowedException();

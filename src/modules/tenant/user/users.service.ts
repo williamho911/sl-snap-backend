@@ -1,38 +1,48 @@
-import {Inject, Injectable, Logger} from '@nestjs/common';
-import {Connection, IsNull, Repository} from 'typeorm';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Connection, IsNull, Repository } from 'typeorm';
 
-import {CONNECTION} from '../../tenancy/tenancy.symbols';
-import {UserNotFoundException} from '../../../exceptions/user-not-found.exception';
-import {User, UserOTP, UserTenant} from './entities/user-otp.entity';
-import {VerifyOtpDto} from '../auth/dto/verify-otp.dto';
-import {UserInviteDto} from './dto/invite-user.dto';
-import {UserInvite} from './entities/user-invite.entity';
-import {EncryptionService} from '../../../shared/services/encryption.service';
+import { CONNECTION } from '../../tenancy/tenancy.symbols';
+import { UserNotFoundException } from '../../../exceptions/user-not-found.exception';
+import { User, UserOTP, UserTenant } from './entities/user-otp.entity';
+import { VerifyOtpDto } from '../auth/dto/verify-otp.dto';
+import { UserInviteDto } from './dto/invite-user.dto';
+import { UserInvite } from './entities/user-invite.entity';
+import { EncryptionService } from '../../../shared/services/encryption.service';
 import {
   InvalidEmailVerificationTokenException,
   InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
 } from './users.error';
-import {TenantNotFoundException, UserEmailNotFoundException,} from '../auth/auth.error';
-import {ActiveUserData} from '../../../common/interfaces/active-user-data.interface';
-import {RoleName} from './users.constant';
-import {tenantCMRS} from '../../../common/constants';
-import {ProxyService} from '../proxy/proxy.service';
-import {ContextProvider} from '../../../providers/context.provider';
-import {injectVariablesToHTMLTemplate, MailerService,} from '../../../shared/services/mailer.service';
-import {EmailSubject, EmailTemplate,} from '../../../email-templates/templates';
-import {DynamicUrlService} from '../../../shared/services/dynamic-url.service';
-import {ActiveUserDto} from '../../../common/dto/ActiveUser.dto';
-import {UpdateUserDto} from './dto/UpdateUser.dto';
-import {RedisService} from '../../../redis/redis.service';
-import {getTenantConnection} from "../../tenancy/tenancy.utils";
+import {
+  TenantNotFoundException,
+  UserEmailNotFoundException,
+} from '../auth/auth.error';
+import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
+import { RoleName } from './users.constant';
+import { tenantCMRS } from '../../../common/constants';
+import { ProxyService } from '../proxy/proxy.service';
+import { ContextProvider } from '../../../providers/context.provider';
+import {
+  injectVariablesToHTMLTemplate,
+  MailerService,
+} from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { DynamicUrlService } from '../../../shared/services/dynamic-url.service';
+import { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
+import { UpdateUserDto } from './dto/UpdateUser.dto';
+import { RedisService } from '../../../redis/redis.service';
+import { getTenantConnection } from '../../tenancy/tenancy.utils';
 
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
   private readonly connection: Connection;
   private readonly usersRepository: Repository<User>;
+  private readonly userTenantRepository: Repository<UserTenant>;
   private readonly userOTPRepository: Repository<UserOTP>;
   private readonly userInviteRepository: Repository<UserInvite>;
 
@@ -48,10 +58,25 @@ export class UsersService {
     this.usersRepository = connection.getRepository(User);
     this.userOTPRepository = connection.getRepository(UserOTP);
     this.userInviteRepository = connection.getRepository(UserInvite);
+    this.userTenantRepository = connection.getRepository(UserTenant);
   }
 
-  async findAll(): Promise<User[]> {
-    return this.usersRepository.find({ order: { createdAt: 'desc' } });
+  async findAll() {
+    const result = await this.usersRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect(
+        'user.userTenants',
+        'userTenants',
+        'userTenants.tenantSlug != :slug',
+        { slug: tenantCMRS },
+      )
+      .orderBy('user.createdAt', 'DESC')
+      .getMany();
+
+    return result.map((user) => ({
+      ...user,
+      tenants: user.userTenants.map((t) => t.tenantSlug),
+    }));
   }
 
   async findOneByIdOrFail(id: string): Promise<User> {
@@ -172,9 +197,18 @@ export class UsersService {
   }
 
   async updateUser(payload: UpdateUserDto) {
-    const { role, id } = payload;
+    const { role, id, tenants } = payload;
     const updateUser = await this.findOneByIdOrFail(id);
     if (updateUser) {
+      await this.userTenantRepository.delete({ userId: id });
+      const tenantSet = new Set(tenants);
+      tenantSet.add(tenantCMRS);
+
+      if (tenantSet.size) {
+        updateUser.userTenants = [...tenantSet].map((tenantSlug) =>
+          UserTenant.create({ tenantSlug }),
+        );
+      }
       updateUser.role = role;
       await this.usersRepository.save(updateUser);
       await this.redisService.del(`user-${updateUser.id}`);
@@ -267,9 +301,13 @@ export class UsersService {
     // Create demo user account to tenant
     [...tenantSet].map(async (tenantSlug) => {
       const tenantConn = await getTenantConnection(tenantSlug);
-      await tenantConn.transaction(async entityManager => {
-        const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin
-        await entityManager.save(User, {...user, isEmailConfirmed: true, role});
+      await tenantConn.transaction(async (entityManager) => {
+        const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
+        await entityManager.save(User, {
+          ...user,
+          isEmailConfirmed: true,
+          role,
+        });
       });
     });
 
