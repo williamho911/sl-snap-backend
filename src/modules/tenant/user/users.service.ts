@@ -303,9 +303,10 @@ export class UsersService {
       const tenantConn = await getTenantConnection(tenantSlug);
       await tenantConn.transaction(async (entityManager) => {
         const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
+        const isEmailConfirmed = tenantSlug !== tenantCMRS;
         await entityManager.save(User, {
           ...user,
-          isEmailConfirmed: true,
+          isEmailConfirmed,
           role,
         });
       });
