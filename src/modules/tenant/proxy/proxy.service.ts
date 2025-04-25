@@ -62,9 +62,10 @@ export class ProxyService {
       .then((tenants) =>
         tenants.map((tenant) => ({
           id: tenant.id,
+          isActive: tenant.isActive,
           name: tenant.name,
           slug: tenant.slug,
-          status: getStatus(tenant.subscriptions),
+          status: tenant.isActive ? getStatus(tenant.subscriptions) : 'Stopped',
           plan:
             tenant.subscriptions.length > 0
               ? tenant.subscriptions[0]?.subscriptionPlan

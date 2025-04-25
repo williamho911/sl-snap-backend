@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Patch, Post } from '@nestjs/common';
+import {Body, Controller, Delete, Get, Patch, Post} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { ActiveUser } from '../../../common/decorators/active-user.decorator';

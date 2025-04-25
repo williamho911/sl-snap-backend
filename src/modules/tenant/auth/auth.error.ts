@@ -48,6 +48,18 @@ export class TenantNotFoundException extends HttpException {
   }
 }
 
+export class TenantServiceStoppedException extends HttpException {
+  constructor() {
+    super(
+      {
+        message: 'Tenant Service Stopped',
+        code: 'TENANT_SERVICE_STOPPED',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class MissingPasswordException extends HttpException {
   constructor() {
     super(

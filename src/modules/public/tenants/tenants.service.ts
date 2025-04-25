@@ -100,4 +100,12 @@ export class TenantsService {
 
     return null;
   }
+
+  async startStopTenant(id: string) {
+    const tenant = await this.tenantsRepository.findOne({ where: { id } });
+    if(tenant) {
+      tenant.isActive = !tenant.isActive
+      await this.tenantsRepository.save(tenant);
+    }
+  }
 }
