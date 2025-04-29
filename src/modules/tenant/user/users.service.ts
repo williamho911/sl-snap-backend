@@ -62,6 +62,12 @@ export class UsersService {
   }
 
   async findAll() {
+    const tenantNamespace = ContextProvider.getTenantNameSpace();
+    const roles =
+      tenantNamespace === tenantCMRS
+        ? [RoleName.Superuser, RoleName.Admin]
+        : [RoleName.UserAdmin, RoleName.User];
+
     const result = await this.usersRepository
       .createQueryBuilder('user')
       .leftJoinAndSelect(
@@ -70,6 +76,7 @@ export class UsersService {
         'userTenants.tenantSlug != :slug',
         { slug: tenantCMRS },
       )
+      .where('user.role IN (:...roles)', { roles })
       .orderBy('user.createdAt', 'DESC')
       .getMany();
 

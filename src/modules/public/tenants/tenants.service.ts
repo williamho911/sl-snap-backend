@@ -103,8 +103,8 @@ export class TenantsService {
 
   async startStopTenant(id: string) {
     const tenant = await this.tenantsRepository.findOne({ where: { id } });
-    if(tenant) {
-      tenant.isActive = !tenant.isActive
+    if (tenant) {
+      tenant.isActive = !tenant.isActive;
       await this.tenantsRepository.save(tenant);
     }
   }

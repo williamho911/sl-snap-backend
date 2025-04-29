@@ -1,4 +1,4 @@
-import {Injectable, UnauthorizedException} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { SignInDto } from './dto/sign-in.dto';
@@ -9,7 +9,8 @@ import { RedisService } from '../../../redis/redis.service';
 import { jwtDecode } from 'jwt-decode';
 import {
   InvalidRefreshTokenError,
-  TenantNotFoundException, TenantServiceStoppedException,
+  TenantNotFoundException,
+  TenantServiceStoppedException,
   UserEmailNotFoundException,
 } from './auth.error';
 import { ContextProvider } from '../../../providers/context.provider';
@@ -50,8 +51,8 @@ export class AuthService {
       throw new TenantNotFoundException();
     }
 
-    if(!tenant.isActive){
-      throw new TenantServiceStoppedException()
+    if (!tenant.isActive) {
+      throw new TenantServiceStoppedException();
     }
 
     const user = await this.usersService.findOneByEmailOrFail(email);
@@ -114,7 +115,7 @@ export class AuthService {
         ContextProvider.getTenantNameSpace(),
       );
 
-      if(tenant && !tenant.isActive){
+      if (tenant && !tenant.isActive) {
         throw new UnauthorizedException('Tenant services stopped');
       }
 

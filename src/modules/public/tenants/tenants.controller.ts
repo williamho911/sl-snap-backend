@@ -3,7 +3,8 @@ import {
   Controller,
   Delete,
   Get,
-  Param, Patch,
+  Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -45,7 +46,7 @@ export class TenantsController {
 
   @Patch('start-stop/:tenantId')
   @Roles(RoleName.Superuser)
-  async startStopTenant(@Param('tenantId') tenantId: string){
+  async startStopTenant(@Param('tenantId') tenantId: string) {
     await this.tenantsService.startStopTenant(tenantId);
   }
 }
