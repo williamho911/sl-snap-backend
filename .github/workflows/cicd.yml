@@ -5,7 +5,7 @@ on:
   push: 
 jobs:
   build-deploy:
-    uses: oozou/.github/cicd/workflows/nodejs-ecs/preflight.yaml@main
+    uses: oozou/.github/cicd/workflows/nodejs.yml@main
     secrets: inherit
     with:
       ENVIRONMENT: dev
