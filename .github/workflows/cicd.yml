@@ -19,4 +19,4 @@ jobs:
       IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
       REGION: ap-southeast-7
       PREFIX: cmrs
-      NAME: app
+      NAME: th-app
