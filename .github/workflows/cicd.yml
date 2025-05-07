@@ -8,6 +8,8 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  id-token: write
+  
 jobs:
   build-deploy:
     uses: oozou/cicd/.github/workflows/nodejs.yml@master
