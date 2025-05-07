@@ -4,6 +4,10 @@ name: build-deploy
 on:
   workflow_dispatch: 
   push: 
+
+permissions:
+  contents: read
+  pull-requests: read
 jobs:
   build-deploy:
     uses: oozou/cicd/.github/workflows/nodejs.yml@master
