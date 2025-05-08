@@ -4,7 +4,13 @@ name: build-deploy
 on:
   workflow_dispatch: 
   push: 
-
+    branches:
+      - dev
+      - main
+    tags:
+      - 'uat-v*'
+      - 'prod-v*'
+      
 permissions:
   contents: read
   pull-requests: read
@@ -17,6 +23,8 @@ jobs:
     with:
       ECR_REPOSITORY_DEV:  cmrs-dev-th-cmrs-api-ecr
       IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+      ECR_REPOSITORY_UAT:  cmrs-dev-th-cmrs-api-ecr
+      IAM_OIDC_ROLE_UAT: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
       REGION: ap-southeast-7
       PREFIX: cmrs
       NAME: th-app
