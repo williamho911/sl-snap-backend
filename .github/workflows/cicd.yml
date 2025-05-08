@@ -5,8 +5,7 @@ on:
   workflow_dispatch: 
   push: 
     branches:
-      - dev
-      - main
+      - '*'
     tags:
       - 'uat-v*'
       - 'prod-v*'
@@ -28,3 +27,4 @@ jobs:
       REGION: ap-southeast-7
       PREFIX: cmrs
       NAME: th-app
+      CI_DEFAULT_BRANCH: dev
