@@ -27,4 +27,4 @@ jobs:
       REGION: ap-southeast-7
       PREFIX: cmrs
       NAME: th-app
-      CI_DEFAULT_BRANCH: dev
+      CI_DEFAULT_BRANCH: cicd-test
