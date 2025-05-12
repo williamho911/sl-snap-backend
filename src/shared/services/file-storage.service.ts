@@ -49,9 +49,9 @@ export class FileStorageService {
 }
 
 export function getBucketName(bucket: string, environment: string): string {
-  // if (environment === 'test') {
-  //   return `${bucket}-test`;
-  // }
+  if (environment === 'test') {
+    return `${bucket}-test`;
+  }
 
   return bucket;
 }
