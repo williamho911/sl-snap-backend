@@ -39,6 +39,10 @@ export class User extends Base {
   isEmailConfirmed!: boolean;
 
   @Expose()
+  @Column({ default: false })
+  isInternal!: boolean;
+
+  @Expose()
   @Column({
     type: 'simple-enum',
     enum: RoleName,

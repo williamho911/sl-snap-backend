@@ -6,12 +6,14 @@ import { EncryptionService } from './services/encryption.service';
 import { HealthController, SharedController } from './shared.controller';
 import { MailerService } from './services/mailer.service';
 import { DynamicUrlService } from './services/dynamic-url.service';
+import { FileStorageService } from './services/file-storage.service';
 
 const providers: Provider[] = [
   ApiConfigService,
   EncryptionService,
   MailerService,
   DynamicUrlService,
+  FileStorageService,
 ];
 
 @Global()

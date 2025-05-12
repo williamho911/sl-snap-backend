@@ -6,6 +6,7 @@ import type { ThrottlerOptions } from '@nestjs/throttler';
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { default as parse } from 'parse-duration';
 import { SnakeNamingStrategy } from '../../snake-naming.strategy';
+import { AWSS3Config } from '../shared.types';
 
 @Injectable()
 export class ApiConfigService {
@@ -107,8 +108,9 @@ export class ApiConfigService {
     };
   }
 
-  get awsS3Config() {
+  get awsS3Config(): AWSS3Config {
     return {
+      enabled: this.getBoolean('AWS_S3_ENABLED'),
       bucketRegion: this.getString('AWS_S3_BUCKET_REGION'),
       bucketApiVersion: this.getString('AWS_S3_API_VERSION'),
       bucketName: this.getString('AWS_S3_BUCKET_NAME'),

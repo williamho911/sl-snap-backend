@@ -15,7 +15,7 @@ async function createSuperUser() {
   await tenantedConnection.runMigrations();
   const _userRepo = tenantedConnection.getRepository(User);
   const existingUser = await _userRepo.findOne({
-    where: { email: `admin@cmrs.com` },
+    where: { email: `stephen+cmrs@oozou.com` },
   });
 
   if (existingUser) {
@@ -25,7 +25,7 @@ async function createSuperUser() {
   }
 
   const newUser = _userRepo.create({
-    email: `admin@cmrs.com`,
+    email: `stephen+cmrs@oozou.com`,
     role: RoleName.Superuser,
   });
   await newUser.setPassword(`Abc12345!`);

@@ -15,6 +15,7 @@ import { ExternalModule } from './modules/public/external/external.module';
 import { ProxyModule } from './modules/tenant/proxy/proxy.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
+import { DocumentModule } from './modules/tenant/document/document.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
     SharedModule,
     ExternalModule,
     ProxyModule,
+    DocumentModule,
     ClsModule.forRoot({
       global: true,
       middleware: {

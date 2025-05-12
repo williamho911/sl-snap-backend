@@ -7,10 +7,11 @@ setup().catch((err) => {
 });
 
 async function setup() {
+  // seed public schema data before setup:init
   const connection = await getTenantConnection(`tenant_cmrs`);
   await connection.query(`CREATE SCHEMA IF NOT EXISTS "tenant_cmrs"`);
   const tenants: { id: string; slug: string }[] = await connection.query(
-    `SELECT id, slug from public.tenants`,
+    `SELECT id, slug from public.tenants WHERE deleted_at IS NULL`,
   );
   for (const tenant of tenants) {
     const connection = await getTenantConnection(tenant.slug);

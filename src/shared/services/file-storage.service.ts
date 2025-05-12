@@ -1,0 +1,115 @@
+import { Injectable } from '@nestjs/common';
+import { ApiConfigService } from './api-config.service';
+import { S3 } from '@aws-sdk/client-s3';
+import { AWSS3Config } from '../shared.types';
+import _ from 'lodash';
+
+@Injectable()
+export class FileStorageService {
+  // private readonly logger = new Logger(FileStorageService.name);
+  // private readonly signUrlExpireSeconds: number;
+
+  constructor(private readonly config: ApiConfigService) {}
+
+  private getBucketNameByEnvironment(bucketName: string): string {
+    return getBucketName(bucketName, this.config.nodeEnv);
+  }
+
+  private async getStorageInstance(bucket: string) {
+    const storage = createOrGetStorageInstance(this.config.awsS3Config);
+
+    // We intentionally do not call this function for the real AWS S3, due to it
+    // is going to use a different bucket policy.
+    if (!this.config.awsS3Config.enabled) {
+      await createBucketIfNotExist(bucket, storage);
+    }
+
+    return storage;
+  }
+
+  async upload(
+    key: string,
+    data: Buffer,
+    bucketName: string,
+    kmsKeyId: string,
+  ): Promise<void> {
+    const bucket = this.getBucketNameByEnvironment(bucketName);
+    const storage = await this.getStorageInstance(bucket);
+    await storage.putObject({
+      Bucket: bucket,
+      Key: key,
+      Body: data,
+      ACL: 'private',
+      ServerSideEncryption: this.config.awsS3Config.enabled
+        ? 'aws:kms'
+        : undefined,
+      SSEKMSKeyId: this.config.awsS3Config.enabled ? kmsKeyId : undefined,
+    });
+  }
+}
+
+export function getBucketName(bucket: string, environment: string): string {
+  // if (environment === 'test') {
+  //   return `${bucket}-test`;
+  // }
+
+  return bucket;
+}
+
+export const createOrGetStorageInstance = _.once((config: AWSS3Config): S3 => {
+  if (config.enabled) {
+    // AWS S3
+    return new S3({
+      region: config.bucketRegion,
+    });
+  }
+
+  // MinIO
+  return new S3({
+    // endpoint: config.minioBaseUrl,
+    // forcePathStyle: true,
+    // credentials: {
+    //   accessKeyId: config.minioUsername,
+    //   secretAccessKey: config.minioPassword,
+    // },
+  });
+});
+
+export async function createBucketIfNotExist(
+  bucket: string,
+  storage: S3,
+): Promise<void> {
+  try {
+    await storage.createBucket({ Bucket: bucket });
+
+    await storage.putBucketPolicy({
+      Bucket: bucket,
+      // Allow anonymous users to download any file. This is for local
+      // development only.
+      // See: https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies.html#example-bucket-policies-use-case-2
+      //
+      // IMPORTANT: On dev/staging/production, we may want to use different
+      // policy. We planed to allow CloudFront to have read access to all
+      // files, while no user should be allowed to access AWS S3 directly.
+      // See: https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies.html#example-bucket-policies-cloudfront
+      Policy: JSON.stringify({
+        Version: '2012-10-17',
+        Statement: [
+          {
+            Sid: 'PublicRead',
+            Effect: 'Allow',
+            Principal: '*',
+            Action: ['s3:GetObject', 's3:GetObjectVersion'],
+            Resource: [`arn:aws:s3:::${bucket}/*`],
+          },
+        ],
+      }),
+    });
+  } catch (error: any) {
+    if (error?.Code === 'BucketAlreadyOwnedByYou') {
+      return;
+    }
+
+    throw error;
+  }
+}

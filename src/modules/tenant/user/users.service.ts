@@ -77,6 +77,7 @@ export class UsersService {
         { slug: tenantCMRS },
       )
       .where('user.role IN (:...roles)', { roles })
+      .andWhere('user.isInternal = :isInternal', { isInternal: false })
       .orderBy('user.createdAt', 'DESC')
       .getMany();
 
@@ -179,12 +180,12 @@ export class UsersService {
 
       if (role === RoleName.UserAdmin) {
         currentCount = await this.usersRepository.count({
-          where: { role: RoleName.UserAdmin },
+          where: { role: RoleName.UserAdmin, isInternal: false },
         });
         maxAllowed = currentSubscriptionPlan.maxUserAdmins;
       } else if (role === RoleName.User) {
         currentCount = await this.usersRepository.count({
-          where: { role: RoleName.User },
+          where: { role: RoleName.User, isInternal: false },
         });
         maxAllowed = currentSubscriptionPlan.maxUsers;
       } else if (role === RoleName.Admin) {
@@ -315,6 +316,7 @@ export class UsersService {
           ...user,
           isEmailConfirmed,
           role,
+          isInternal: true,
         });
       });
     });
