@@ -16,7 +16,7 @@ import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { GetDocumentListDto } from './dto/GetDocumentList.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
-import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
+// import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
 
 export type File = Express.Multer.File;
 export class DocumentUploadPayload {
@@ -29,7 +29,7 @@ export class DocumentUploadPayload {
 export class DocumentController {
   constructor(
     private documentService: DocumentService,
-    private documentActivityProducer: DocumentActivityProducer,
+    // private documentActivityProducer: DocumentActivityProducer,
   ) {}
 
   @Post('/:fileUUID')
@@ -48,7 +48,7 @@ export class DocumentController {
   @Get()
   @Roles(RoleName.Superuser, RoleName.Admin)
   async getPaginatedDocuments(@Query() query: GetDocumentListDto) {
-    await this.documentActivityProducer.processDocumentMappings('123');
+    // await this.documentActivityProducer.processDocumentMappings('123');
     const { skip, take } = getPaginationRequestParams(query);
     return this.documentService.getPaginatedDocuments({
       skip,
