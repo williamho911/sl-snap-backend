@@ -58,10 +58,7 @@ export class DocumentController {
 
   @Get('/:documentId/mappings')
   @Roles(RoleName.Superuser, RoleName.Admin)
-  async getMappingsByDocumentId(
-    @ActiveUser('id') userId: string,
-    @Param('documentId') documentId: string,
-  ) {
-    return this.documentService.getMappingsByDocumentId(userId, documentId);
+  async getMappingsByDocumentId(@Param('documentId') documentId: string) {
+    return this.documentService.getMappingsByDocumentId(documentId);
   }
 }

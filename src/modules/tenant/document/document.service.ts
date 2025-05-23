@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { FileStorageService } from '../../../shared/services/file-storage.service';
 import { ApiConfigService } from '../../../shared/services/api-config.service';
 import sanitize from 'sanitize-filename';
@@ -30,6 +30,8 @@ export const hashFileName = (fileName: string, includeHash = true) => {
 
 @Injectable()
 export class DocumentService {
+  private logger = new Logger(DocumentService.name);
+
   private readonly connection: Connection;
   private readonly documentRepository: Repository<DocumentEntity>;
   private readonly bucketName: string;
@@ -50,6 +52,7 @@ export class DocumentService {
   }
 
   async create(params: { files: File[]; userId: string; fileUUID: string }) {
+    this.logger.log('Document Create Connection: ', this.connection.name);
     const { files, userId, fileUUID } = params;
     const promises = files.map(async (file) => {
       const fileName = hashFileName(file.originalname);
@@ -95,7 +98,7 @@ export class DocumentService {
     return { items, count };
   }
 
-  async getMappingsByDocumentId(userId: string, documentId: string) {
+  async getMappingsByDocumentId(documentId: string) {
     const document = await this.documentRepository.findOne({
       where: {
         id: documentId,

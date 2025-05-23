@@ -49,7 +49,7 @@ export class FileStorageService {
         })
         .on('end', () => {
           if (!resolved) {
-            resolve(null);
+            resolve([]);
           }
         })
         .on('error', (err) => {
