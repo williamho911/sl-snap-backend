@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Connection, Repository } from 'typeorm';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import { CustomFieldEntity } from './entities/custom-field.entity';
@@ -6,6 +6,7 @@ import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
 
 @Injectable()
 export class CustomFieldsService {
+  private logger = new Logger(CustomFieldsService.name);
   private readonly connection: Connection;
   private readonly customFieldsRepository: Repository<CustomFieldEntity>;
 
@@ -27,6 +28,7 @@ export class CustomFieldsService {
   }
 
   async createCustomField(model: CustomFieldCreateDto) {
+    this.logger.log('Custom Field Create Connection: ', this.connection.name);
     const { name } = model;
     await this.customFieldsRepository.save(
       this.customFieldsRepository.create({
