@@ -3,6 +3,7 @@ import { ApiConfigService } from './api-config.service';
 import { S3 } from '@aws-sdk/client-s3';
 import { AWSS3Config } from '../shared.types';
 import _ from 'lodash';
+import csvParser from 'csv-parser';
 
 @Injectable()
 export class FileStorageService {
@@ -25,6 +26,53 @@ export class FileStorageService {
     }
 
     return storage;
+  }
+
+  private parseCsvStreamV2(
+    stream: NodeJS.ReadableStream,
+    rowCount = 25,
+  ): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      const resolved = false;
+      const rows: any[] = [];
+      let currRow = 0;
+
+      const parser = csvParser()
+        .on('data', (row) => {
+          if (currRow < rowCount) {
+            currRow++;
+            rows.push(row);
+          } else {
+            parser.destroy();
+            resolve(rows);
+          }
+        })
+        .on('end', () => {
+          if (!resolved) {
+            resolve(null);
+          }
+        })
+        .on('error', (err) => {
+          reject(err);
+        });
+
+      stream.pipe(parser);
+    });
+  }
+
+  async getFile(key: string, bucketName: string) {
+    const bucket = this.getBucketNameByEnvironment(bucketName);
+    const storage = await this.getStorageInstance(bucket);
+    const fileObject = await storage.getObject({ Bucket: bucket, Key: key });
+    const stream = fileObject.Body as NodeJS.ReadableStream;
+
+    const rows = await this.parseCsvStreamV2(stream);
+
+    return {
+      columns: Object.keys(rows[0]),
+      data: rows,
+      totalRows: rows.length,
+    };
   }
 
   async upload(
@@ -50,7 +98,7 @@ export class FileStorageService {
 
 export function getBucketName(bucket: string, environment: string): string {
   if (environment === 'test') {
-    return `${bucket}-test`;
+    return `${bucket}`;
   }
 
   return bucket;

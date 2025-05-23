@@ -1,0 +1,35 @@
+import { BullModule } from '@nestjs/bull';
+import { Module } from '@nestjs/common';
+import { ApiConfigService } from '../shared/services/api-config.service';
+import { QueueMetadata } from './metadata/QueueMetadata';
+import { DocumentActivityProducer } from './producers/documentActivity.producer';
+
+@Module({
+  imports: [
+    BullModule.forRootAsync({
+      imports: [],
+      inject: [ApiConfigService],
+      useFactory: (configService: ApiConfigService) => ({
+        redis: configService.getRedisConfig().redis,
+        settings: {
+          lockDuration: 10 * 60 * 1000, // 10 minutes
+          stalledInterval: 2 * 60 * 1000, // 2 minutes
+        },
+        defaultJobOptions: {
+          removeOnComplete: true,
+          backoff: {
+            type: 'exponential',
+            delay: 2000,
+          },
+          attempts: 3,
+        },
+      }),
+    }),
+    BullModule.registerQueue({
+      name: QueueMetadata.document.queueName,
+    }),
+  ],
+  providers: [DocumentActivityProducer],
+  exports: [BullModule, DocumentActivityProducer],
+})
+export class QueueModule {}

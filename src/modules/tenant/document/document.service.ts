@@ -30,6 +30,7 @@ export const hashFileName = (fileName: string, includeHash = true) => {
 
 @Injectable()
 export class DocumentService {
+  private readonly connection: Connection;
   private readonly documentRepository: Repository<DocumentEntity>;
   private readonly bucketName: string;
   private readonly uploadPrivatePath: string;
@@ -40,6 +41,7 @@ export class DocumentService {
     private fileStorage: FileStorageService,
     private config: ApiConfigService,
   ) {
+    this.connection = connection;
     this.documentRepository = connection.getRepository(DocumentEntity);
     this.bucketName = this.config.awsS3Config.bucketName;
     this.uploadPrivatePath = 'uploads';
@@ -91,5 +93,19 @@ export class DocumentService {
       .getManyAndCount();
 
     return { items, count };
+  }
+
+  async getMappingsByDocumentId(userId: string, documentId: string) {
+    const document = await this.documentRepository.findOne({
+      where: {
+        id: documentId,
+      },
+    });
+
+    if (document) {
+      return this.fileStorage.getFile(document.key, this.bucketName);
+    }
+
+    return null;
   }
 }

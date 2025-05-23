@@ -16,6 +16,8 @@ import { ProxyModule } from './modules/tenant/proxy/proxy.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 import { DocumentModule } from './modules/tenant/document/document.module';
+import { CustomFieldsModule } from './modules/tenant/custom-field/custom-fields.module';
+import { QueueModule } from './queues/queue.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { DocumentModule } from './modules/tenant/document/document.module';
     ExternalModule,
     ProxyModule,
     DocumentModule,
+    CustomFieldsModule,
+    QueueModule,
     ClsModule.forRoot({
       global: true,
       middleware: {
