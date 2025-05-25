@@ -14,6 +14,6 @@ export class ProcessDocumentConsumer {
     concurrency: 1,
   })
   async documentUploaded(job: Bull.Job<{ documentId: string }>) {
-    console.log('processing... ', job);
+    console.log('processing... ', job.id);
   }
 }

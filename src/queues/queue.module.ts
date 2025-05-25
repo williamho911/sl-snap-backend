@@ -12,7 +12,13 @@ import { DocumentActivityProducer } from './producers/documentActivity.producer'
       useFactory: (configService: ApiConfigService) => ({
         redis: {
           host: configService.getRedisConfig().redis.host,
-          port: configService.getRedisConfig().redis.port
+          port: configService.getRedisConfig().redis.port,
+          password: configService.getRedisConfig().redis.password,
+          tls: {
+            host: configService.getRedisConfig().redis.host,
+            port: configService.getRedisConfig().redis.port,
+            password: configService.getRedisConfig().redis.password,
+          }
         },
         settings: {
           lockDuration: 10 * 60 * 1000, // 10 minutes
