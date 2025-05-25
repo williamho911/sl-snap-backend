@@ -10,7 +10,10 @@ import { DocumentActivityProducer } from './producers/documentActivity.producer'
       imports: [],
       inject: [ApiConfigService],
       useFactory: (configService: ApiConfigService) => ({
-        redis: configService.getRedisConfig().redis,
+        redis: {
+          host: configService.getRedisConfig().redis.host,
+          port: configService.getRedisConfig().redis.port
+        },
         settings: {
           lockDuration: 10 * 60 * 1000, // 10 minutes
           stalledInterval: 2 * 60 * 1000, // 2 minutes
