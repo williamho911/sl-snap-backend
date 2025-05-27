@@ -21,6 +21,7 @@
     "migration:run:public": "yarn run typeorm migration:run -d src/orm.config.ts",
     "migration:generate:tenant": "yarn run typeorm migration:generate -d src/tenants-orm.config.ts",
     "migration:generate:auto": "node --loader ts-node/esm src/migrations/autoGenerateMigrations.ts",
+    "migration:run:auto": "node --loader ts-node/esm src/migrations/runTenantMigrations.ts",
     "migration:generate": "yarn run typeorm migration:generate -d ormconfig.ts",
     "migrate:tenants": "node --loader ts-node/esm src/modules_legacy/tenant/scripts/migrate-tenants.ts",
     "migration:create": "yarn run typeorm migration:create -d ormconfig.ts",

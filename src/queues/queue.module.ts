@@ -14,11 +14,13 @@ import { DocumentActivityProducer } from './producers/documentActivity.producer'
           host: configService.getRedisConfig().redis.host,
           port: configService.getRedisConfig().redis.port,
           password: configService.getRedisConfig().redis.password,
-          tls: {
-            host: configService.getRedisConfig().redis.host,
-            port: configService.getRedisConfig().redis.port,
-            password: configService.getRedisConfig().redis.password,
-          }
+          tls: configService.getRedisConfig().redisTlsConnectionEnabled
+            ? {
+                host: configService.getRedisConfig().redis.host,
+                port: configService.getRedisConfig().redis.port,
+                password: configService.getRedisConfig().redis.password,
+              }
+            : undefined,
         },
         settings: {
           lockDuration: 10 * 60 * 1000, // 10 minutes

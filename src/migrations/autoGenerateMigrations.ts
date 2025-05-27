@@ -61,14 +61,14 @@ async function generateMigrationFile() {
     );
     writeFileSync(filePath, fileContent);
 
-    const tenantDataSource = new DataSource({
-      ...tenantConnectionConfig,
-      schema: defaultSchema,
-    } as DataSourceOptions);
-    await tenantDataSource.initialize();
-    await tenantDataSource.runMigrations();
-    await tenantDataSource.destroy();
-    console.log('Migration generated successfully');
+    // const tenantDataSource = new DataSource({
+    //   ...tenantConnectionConfig,
+    //   schema: defaultSchema,
+    // } as DataSourceOptions);
+    // await tenantDataSource.initialize();
+    // await tenantDataSource.runMigrations();
+    // await tenantDataSource.destroy();
+    console.log('Migration file generated successfully');
 
     process.exit(0);
   } catch (error) {

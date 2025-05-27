@@ -1,4 +1,5 @@
 import {
+  Body,
   ClassSerializerInterceptor,
   Controller,
   Get,
@@ -16,7 +17,7 @@ import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { GetDocumentListDto } from './dto/GetDocumentList.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
-import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
+import { DocumentFieldMappingDto } from './dto/CreateDocumentFieldMapping.dto';
 
 export type File = Express.Multer.File;
 export class DocumentUploadPayload {
@@ -27,10 +28,7 @@ export class DocumentUploadPayload {
 @Controller('documents')
 @UseInterceptors(ClassSerializerInterceptor)
 export class DocumentController {
-  constructor(
-    private documentService: DocumentService,
-    private documentActivityProducer: DocumentActivityProducer,
-  ) {}
+  constructor(private documentService: DocumentService) {}
 
   @Post('/:fileUUID')
   @Roles(RoleName.Superuser, RoleName.Admin)
@@ -48,7 +46,6 @@ export class DocumentController {
   @Get()
   @Roles(RoleName.Superuser, RoleName.Admin)
   async getPaginatedDocuments(@Query() query: GetDocumentListDto) {
-    await this.documentActivityProducer.processDocumentMappings('123');
     const { skip, take } = getPaginationRequestParams(query);
     return this.documentService.getPaginatedDocuments({
       skip,
@@ -60,5 +57,14 @@ export class DocumentController {
   @Roles(RoleName.Superuser, RoleName.Admin)
   async getMappingsByDocumentId(@Param('documentId') documentId: string) {
     return this.documentService.getMappingsByDocumentId(documentId);
+  }
+
+  @Post('/:documentId/mappings/create')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async createDocumentFieldMappings(
+    @Param('documentId') documentId: string,
+    @Body() payload: DocumentFieldMappingDto[],
+  ) {
+    await this.documentService.createDocumentFieldMappings(documentId, payload);
   }
 }

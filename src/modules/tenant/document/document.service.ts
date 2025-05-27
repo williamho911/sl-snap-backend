@@ -5,7 +5,13 @@ import sanitize from 'sanitize-filename';
 import { v4 as uuidv4 } from 'uuid';
 import { Connection, Repository } from 'typeorm';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
-import { DocumentEntity } from './entities/document.entity';
+import {
+  DocumentEntity,
+  DocumentFieldEntity,
+} from './entities/document.entity';
+import { DocumentFieldMappingDto } from './dto/CreateDocumentFieldMapping.dto';
+import { DocumentStatusEnum } from './entities/documentField.entity';
+import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
 
 export type File = Express.Multer.File;
 export const fileNameRegex = /\.(?=[^.]*$)/;
@@ -34,6 +40,7 @@ export class DocumentService {
 
   private readonly connection: Connection;
   private readonly documentRepository: Repository<DocumentEntity>;
+  private readonly documentFieldRepository: Repository<DocumentFieldEntity>;
   private readonly bucketName: string;
   private readonly uploadPrivatePath: string;
   private readonly kmsKeyId: string;
@@ -42,9 +49,12 @@ export class DocumentService {
     @Inject(CONNECTION) connection: Connection,
     private fileStorage: FileStorageService,
     private config: ApiConfigService,
+    private documentActivityProducer: DocumentActivityProducer,
   ) {
     this.connection = connection;
     this.documentRepository = connection.getRepository(DocumentEntity);
+    this.documentFieldRepository =
+      connection.getRepository(DocumentFieldEntity);
     this.bucketName = this.config.awsS3Config.bucketName;
     this.uploadPrivatePath = 'uploads';
     // this.uploadPrivatePath = config.getConfig().aws.s3.uploadPrivatePath
@@ -98,6 +108,14 @@ export class DocumentService {
     return { items, count };
   }
 
+  async getDocument(documentId: string) {
+    return await this.documentRepository.findOne({
+      where: {
+        id: documentId,
+      },
+    });
+  }
+
   async getMappingsByDocumentId(documentId: string) {
     const document = await this.documentRepository.findOne({
       where: {
@@ -110,5 +128,35 @@ export class DocumentService {
     }
 
     return null;
+  }
+
+  async createDocumentFieldMappings(
+    documentId: string,
+    payload: DocumentFieldMappingDto[],
+  ) {
+    const document = await this.getDocument(documentId);
+    if (document) {
+      document.status = DocumentStatusEnum.PROCESSING;
+
+      const filteredFields = payload.filter(
+        (field) =>
+          field.mappedFieldName !== null &&
+          field.mappedFieldName !== 'do_not_import',
+      );
+
+      const createdDocumentField = await this.documentFieldRepository.save(
+        this.documentFieldRepository.create({
+          fields: filteredFields,
+          documentId: document.id,
+        }),
+      );
+
+      document.documentFieldId = createdDocumentField.id;
+      await this.documentRepository.save(document);
+      await this.documentActivityProducer.processDocumentMappings(
+        documentId,
+        JSON.stringify(filteredFields),
+      );
+    }
   }
 }
