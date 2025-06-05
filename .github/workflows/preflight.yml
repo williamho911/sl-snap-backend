@@ -9,7 +9,6 @@
   jobs:
     # Deploy if push to Develop
     deploy-by-branch-dev:
-      if: ${{ (github.ref == 'refs/heads/dev') }}
       uses: ./.github/workflows/deployment-dev.yml
       secrets: inherit
       with:
