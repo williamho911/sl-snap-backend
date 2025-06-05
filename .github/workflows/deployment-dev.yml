@@ -23,7 +23,7 @@ env:
 
 jobs:
   commit-info:
-    runs-on: oozou-eks-runner
+    runs-on: arc-runner-set
     outputs:
       commit-hash: ${{ steps.commit-hash.outputs.result }}
       commit-date: ${{ steps.commit-date.outputs.result }}
