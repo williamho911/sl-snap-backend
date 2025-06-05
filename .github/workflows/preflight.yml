@@ -5,9 +5,7 @@
       types:
         - labeled
     push:
-      branches:
-        - dev
-        - stg
+
   jobs:
     # Deploy if push to Develop
     deploy-by-branch-dev:
