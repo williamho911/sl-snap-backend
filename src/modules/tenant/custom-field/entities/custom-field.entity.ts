@@ -8,4 +8,7 @@ export class CustomFieldEntity extends Base {
 
   @Column({ nullable: false })
   identifier!: string;
+
+  @Column({ nullable: false })
+  description!: string;
 }

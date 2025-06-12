@@ -18,6 +18,7 @@ import { GetDocumentListDto } from './dto/GetDocumentList.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
 import { DocumentFieldMappingDto } from './dto/CreateDocumentFieldMapping.dto';
+import { GetDocumentFieldValueListDto } from './dto/GetDocumentFieldValueList.dto';
 
 export type File = Express.Multer.File;
 export class DocumentUploadPayload {
@@ -57,6 +58,28 @@ export class DocumentController {
   @Roles(RoleName.Superuser, RoleName.Admin)
   async getMappingsByDocumentId(@Param('documentId') documentId: string) {
     return this.documentService.getMappingsByDocumentId(documentId);
+  }
+
+  @Get('/:documentFieldId/fields')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getDocumentFields(@Param('documentFieldId') documentFieldId: string) {
+    return this.documentService.getDocumentFields(documentFieldId);
+  }
+
+  @Get('/:documentFieldId/mapped-values')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getPaginatedDocumentFieldValues(
+    @Query() query: GetDocumentFieldValueListDto,
+    @Param('documentFieldId') documentFieldId: string,
+  ) {
+    const { skip, take } = getPaginationRequestParams(query);
+    return this.documentService.getPaginatedDocumentFieldValues(
+      {
+        skip,
+        take,
+      },
+      documentFieldId,
+    );
   }
 
   @Post('/:documentId/mappings/create')

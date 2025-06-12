@@ -31,6 +31,18 @@ export class DocumentEntity extends Base {
   @Column({ nullable: true })
   mime: string;
 
+  @ApiProperty()
+  @Column({ default: 0 })
+  totalCount: number;
+
+  @ApiProperty()
+  @Column({ default: 0 })
+  validCount: number;
+
+  @ApiProperty()
+  @Column({ default: 0 })
+  inValidCount: number;
+
   @ManyToOne(() => User, {
     nullable: false,
     onDelete: 'CASCADE',

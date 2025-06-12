@@ -29,11 +29,12 @@ export class CustomFieldsService {
 
   async createCustomField(model: CustomFieldCreateDto) {
     this.logger.log('Custom Field Create Connection: ', this.connection.name);
-    const { name } = model;
+    const { name, description } = model;
     await this.customFieldsRepository.save(
       this.customFieldsRepository.create({
         name,
         identifier: name.replace(/ /g, '_').toLowerCase(),
+        description,
       }),
     );
   }

@@ -10,8 +10,12 @@ import {
   DocumentFieldEntity,
 } from './entities/document.entity';
 import { DocumentFieldMappingDto } from './dto/CreateDocumentFieldMapping.dto';
-import { DocumentStatusEnum } from './entities/documentField.entity';
+import {
+  DocumentFieldValueEntity,
+  DocumentStatusEnum,
+} from './entities/documentField.entity';
 import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
+import { ContextProvider } from '../../../providers/context.provider';
 
 export type File = Express.Multer.File;
 export const fileNameRegex = /\.(?=[^.]*$)/;
@@ -41,6 +45,7 @@ export class DocumentService {
   private readonly connection: Connection;
   private readonly documentRepository: Repository<DocumentEntity>;
   private readonly documentFieldRepository: Repository<DocumentFieldEntity>;
+  private readonly documentFieldValueRepository: Repository<DocumentFieldValueEntity>;
   private readonly bucketName: string;
   private readonly uploadPrivatePath: string;
   private readonly kmsKeyId: string;
@@ -55,6 +60,9 @@ export class DocumentService {
     this.documentRepository = connection.getRepository(DocumentEntity);
     this.documentFieldRepository =
       connection.getRepository(DocumentFieldEntity);
+    this.documentFieldValueRepository = connection.getRepository(
+      DocumentFieldValueEntity,
+    );
     this.bucketName = this.config.awsS3Config.bucketName;
     this.uploadPrivatePath = 'uploads';
     // this.uploadPrivatePath = config.getConfig().aws.s3.uploadPrivatePath
@@ -95,6 +103,24 @@ export class DocumentService {
     return await Promise.all(promises);
   }
 
+  async getPaginatedDocumentFieldValues(
+    params: { skip: number; take: number },
+    documentFieldId: string,
+  ) {
+    const { skip, take } = params;
+    const [items, count] = await this.documentFieldValueRepository
+      .createQueryBuilder('documentFieldValue')
+      .where('documentFieldValue.documentFieldId = :documentFieldId', {
+        documentFieldId,
+      })
+      .orderBy('documentFieldValue.createdAt', 'ASC')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
+
+    return { items, count };
+  }
+
   async getPaginatedDocuments(params: { skip: number; take: number }) {
     const { skip, take } = params;
     const [items, count] = await this.documentRepository
@@ -114,6 +140,31 @@ export class DocumentService {
         id: documentId,
       },
     });
+  }
+
+  async getDocumentFields(documentFieldId: string) {
+    const documentField = await this.documentFieldRepository.findOne({
+      where: {
+        id: documentFieldId,
+      },
+    });
+
+    if (documentField) {
+      const document = await this.documentRepository.findOne({
+        where: {
+          id: documentField.documentId,
+        },
+      });
+
+      return {
+        ...documentField,
+        validCount: document?.validCount,
+        inValidCount: document?.inValidCount,
+        total: document?.totalCount,
+      };
+    }
+
+    return [];
   }
 
   async getMappingsByDocumentId(documentId: string) {
@@ -156,6 +207,7 @@ export class DocumentService {
       await this.documentActivityProducer.processDocumentMappings(
         documentId,
         JSON.stringify(filteredFields),
+        ContextProvider.getTenantNameSpace(),
       );
     }
   }

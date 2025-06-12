@@ -60,6 +60,42 @@ export class FileStorageService {
     });
   }
 
+  private parseCsvStreamForAllRows(
+    stream: NodeJS.ReadableStream,
+  ): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      const rows: any[] = [];
+
+      const parser = csvParser()
+        .on('data', (row) => {
+          rows.push(row); // process each row as it comes
+        })
+        .on('end', () => {
+          resolve(rows); // all rows have been read
+        })
+        .on('error', (err) => {
+          reject(err); // handle any errors
+        });
+
+      stream.pipe(parser);
+    });
+  }
+
+  async readAllFileValues(key: string, bucketName: string) {
+    const bucket = this.getBucketNameByEnvironment(bucketName);
+    const storage = await this.getStorageInstance(bucket);
+    const fileObject = await storage.getObject({ Bucket: bucket, Key: key });
+    const stream = fileObject.Body as NodeJS.ReadableStream;
+
+    const rows = await this.parseCsvStreamForAllRows(stream);
+
+    return {
+      columns: Object.keys(rows[0]),
+      data: rows,
+      totalRows: rows.length,
+    };
+  }
+
   async getFile(key: string, bucketName: string) {
     const bucket = this.getBucketNameByEnvironment(bucketName);
     const storage = await this.getStorageInstance(bucket);

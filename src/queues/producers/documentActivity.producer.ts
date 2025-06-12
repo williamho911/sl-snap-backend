@@ -10,7 +10,11 @@ export class DocumentActivityProducer {
     @InjectQueue(QueueMetadata.document.queueName) private q: Bull.Queue,
   ) {}
 
-  processDocumentMappings(documentId: string, fields: string) {
+  processDocumentMappings(
+    documentId: string,
+    fields: string,
+    tenantNamespace: string,
+  ) {
     if (!this.q) {
       this.logger.error(
         `Queue ${QueueMetadata.document.queueName} not available`,
@@ -18,11 +22,9 @@ export class DocumentActivityProducer {
       throw new Error('Queue not available');
     }
 
-    this.logger.log('Loggingx from bg job', documentId, fields);
-
     return this.q.add(
       QueueMetadata.document.documentActivity.processDocumentMappings,
-      { documentId, fields },
+      { documentId, fields, tenantNamespace },
       {
         jobId: documentId,
       },
