@@ -1,16 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { Connection } from 'typeorm';
-import { CONNECTION } from '../../tenancy/tenancy.symbols';
+import { Injectable } from '@nestjs/common';
 import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
 import { ProxyService } from "../proxy/proxy.service";
 
 @Injectable()
 export class CustomFieldsService {
-  private readonly connection: Connection;
 
-  constructor(@Inject(CONNECTION) connection: Connection,
-              private readonly proxyService: ProxyService,) {
-    this.connection = connection;
+  constructor(private readonly proxyService: ProxyService) {
   }
 
   async getPaginatedCustomFields(params: { skip: number; take: number }) {
