@@ -1,41 +1,23 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Connection, Repository } from 'typeorm';
+import { Inject, Injectable } from '@nestjs/common';
+import { Connection } from 'typeorm';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
-import { CustomFieldEntity } from './entities/custom-field.entity';
 import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
+import { ProxyService } from "../proxy/proxy.service";
 
 @Injectable()
 export class CustomFieldsService {
-  private logger = new Logger(CustomFieldsService.name);
   private readonly connection: Connection;
-  private readonly customFieldsRepository: Repository<CustomFieldEntity>;
 
-  constructor(@Inject(CONNECTION) connection: Connection) {
+  constructor(@Inject(CONNECTION) connection: Connection,
+              private readonly proxyService: ProxyService,) {
     this.connection = connection;
-    this.customFieldsRepository = connection.getRepository(CustomFieldEntity);
   }
 
   async getPaginatedCustomFields(params: { skip: number; take: number }) {
-    const { skip, take } = params;
-    const [items, count] = await this.customFieldsRepository
-      .createQueryBuilder('customField')
-      .orderBy('customField.createdAt', 'DESC')
-      .skip(skip)
-      .take(take)
-      .getManyAndCount();
-
-    return { items, count };
+    return this.proxyService.getPaginatedCustomFields(params)
   }
 
   async createCustomField(model: CustomFieldCreateDto) {
-    this.logger.log('Custom Field Create Connection: ', this.connection.name);
-    const { name, description } = model;
-    await this.customFieldsRepository.save(
-      this.customFieldsRepository.create({
-        name,
-        identifier: name.replace(/ /g, '_').toLowerCase(),
-        description,
-      }),
-    );
+    await this.proxyService.createCustomField(model)
   }
 }

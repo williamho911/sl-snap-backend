@@ -1,16 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { ApiConfigService } from './api-config.service';
-import { S3 } from '@aws-sdk/client-s3';
+import { GetObjectCommand, S3 } from '@aws-sdk/client-s3';
 import { AWSS3Config } from '../shared.types';
 import _ from 'lodash';
 import csvParser from 'csv-parser';
+import { Readable } from 'stream';
+import { ExcelStreamService } from './excel-stream.service';
 
 @Injectable()
 export class FileStorageService {
   // private readonly logger = new Logger(FileStorageService.name);
   // private readonly signUrlExpireSeconds: number;
 
-  constructor(private readonly config: ApiConfigService) {}
+  constructor(
+    private readonly config: ApiConfigService,
+    private readonly excelStreamService: ExcelStreamService,
+  ) {}
 
   private getBucketNameByEnvironment(bucketName: string): string {
     return getBucketName(bucketName, this.config.nodeEnv);
@@ -96,19 +101,38 @@ export class FileStorageService {
     };
   }
 
-  async getFile(key: string, bucketName: string) {
+  async getExcelFileStream(key: string, bucketName: string) {
+    const bucket = this.getBucketNameByEnvironment(bucketName);
+    const command = new GetObjectCommand({ Bucket: bucket, Key: key });
+    const storage = await this.getStorageInstance(bucket);
+    const response = await storage.send(command);
+
+    return response.Body as Readable;
+  }
+
+  async getFile(key: string, bucketName: string, mime: string) {
     const bucket = this.getBucketNameByEnvironment(bucketName);
     const storage = await this.getStorageInstance(bucket);
     const fileObject = await storage.getObject({ Bucket: bucket, Key: key });
     const stream = fileObject.Body as NodeJS.ReadableStream;
 
-    const rows = await this.parseCsvStreamV2(stream);
+    if (mime === 'text/csv') {
+      const rows = await this.parseCsvStreamV2(stream);
 
-    return {
-      columns: Object.keys(rows[0]),
-      data: rows,
-      totalRows: rows.length,
-    };
+      return {
+        columns: Object.keys(rows[0]),
+        data: rows,
+        totalRows: rows.length,
+      };
+    } else {
+      const parsedExcel = await this.excelStreamService.processExcelFromS3(stream);
+
+      return {
+        columns: Object.keys(parsedExcel[0]),
+        data: parsedExcel,
+        totalRows: parsedExcel.length,
+      }
+    }
   }
 
   async upload(

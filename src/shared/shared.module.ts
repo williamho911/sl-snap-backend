@@ -7,6 +7,7 @@ import { HealthController, SharedController } from './shared.controller';
 import { MailerService } from './services/mailer.service';
 import { DynamicUrlService } from './services/dynamic-url.service';
 import { FileStorageService } from './services/file-storage.service';
+import { ExcelStreamService } from './services/excel-stream.service';
 
 const providers: Provider[] = [
   ApiConfigService,
@@ -14,6 +15,7 @@ const providers: Provider[] = [
   MailerService,
   DynamicUrlService,
   FileStorageService,
+  ExcelStreamService,
 ];
 
 @Global()

@@ -175,7 +175,11 @@ export class DocumentService {
     });
 
     if (document) {
-      return this.fileStorage.getFile(document.key, this.bucketName);
+      return this.fileStorage.getFile(
+        document.key,
+        this.bucketName,
+        document.mime,
+      );
     }
 
     return null;

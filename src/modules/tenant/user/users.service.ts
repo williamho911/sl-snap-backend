@@ -68,7 +68,7 @@ export class UsersService {
         ? [RoleName.Superuser, RoleName.Admin]
         : [RoleName.UserAdmin, RoleName.User];
 
-    const result = await this.usersRepository
+    const query = this.usersRepository
       .createQueryBuilder('user')
       .leftJoinAndSelect(
         'user.userTenants',
@@ -77,9 +77,13 @@ export class UsersService {
         { slug: tenantCMRS },
       )
       .where('user.role IN (:...roles)', { roles })
-      .andWhere('user.isInternal = :isInternal', { isInternal: false })
-      .orderBy('user.createdAt', 'DESC')
-      .getMany();
+      .orderBy('user.createdAt', 'DESC');
+
+    if (tenantCMRS !== ContextProvider.getTenantNameSpace()) {
+      query.andWhere('user.isInternal = :isInternal', { isInternal: false });
+    }
+
+    const result = await query.getMany()
 
     return result.map((user) => ({
       ...user,

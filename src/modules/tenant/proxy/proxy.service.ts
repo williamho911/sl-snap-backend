@@ -4,6 +4,8 @@ import { ContextProvider } from '../../../providers/context.provider';
 import { Subscription, Tenant } from '../../public/tenants/tenant.entity';
 import { SubscriptionPlan } from '../../public/subscription/subscription-plan.entity';
 import { tenantCMRS } from '../../../common/constants';
+import {CustomFieldEntity} from "../../public/custom-fields/custom-field.entity";
+import {CustomFieldCreateDto} from "../custom-field/dto/CustomFieldCreate.dto";
 
 @Injectable()
 export class ProxyService {
@@ -13,6 +15,36 @@ export class ProxyService {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);
     return tenantRepository.find();
+  }
+
+  async getPaginatedCustomFields(params: { skip: number; take: number }) {
+    const { skip, take } = params;
+    const conn = await getPublicConnection();
+    const customFieldRepository = conn.getRepository(CustomFieldEntity);
+
+    const [items, count] = await customFieldRepository
+      .createQueryBuilder('customField')
+      .orderBy('customField.createdAt', 'DESC')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
+
+    return { items, count };
+  }
+
+  async createCustomField(model: CustomFieldCreateDto) {
+    const { name, description } = model;
+
+    const conn = await getPublicConnection();
+    const customFieldRepository = conn.getRepository(CustomFieldEntity);
+    await customFieldRepository.save(
+      customFieldRepository.create({
+        name,
+        identifier: name.replace(/ /g, '_').toLowerCase(),
+        description,
+      }),
+    );
+
   }
 
   async getTenantsWithSubscription(skip: number, take: number) {

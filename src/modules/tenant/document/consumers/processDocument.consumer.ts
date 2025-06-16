@@ -58,57 +58,109 @@ export class ProcessDocumentConsumer {
       });
 
       if (documentField && document) {
-        const rawValues = await this.fileStorage.readAllFileValues(
-          document.key,
-          this.config.awsS3Config.bucketName,
-        );
-        const parsedFields = JSON.parse(job.data.fields);
-        const chunkSize = 20;
-        let inValidCount = 0;
+        if(document.mime === 'text/csv') {
+          const rawValues = await this.fileStorage.readAllFileValues(
+            document.key,
+            this.config.awsS3Config.bucketName,
+          );
+          const parsedFields = JSON.parse(job.data.fields);
+          const chunkSize = 20;
+          let inValidCount = 0;
 
-        for (let i = 0; i <= rawValues.totalRows; i += chunkSize) {
-          console.log('CHUNK', i, i + chunkSize);
-          const chunk = rawValues.data.slice(i, i + chunkSize);
-          const insertItems: DocumentFieldValueEntity[] = [];
+          for (let i = 0; i <= rawValues.totalRows; i += chunkSize) {
+            console.log('CHUNK', i, i + chunkSize);
+            const chunk = rawValues.data.slice(i, i + chunkSize);
+            const insertItems: DocumentFieldValueEntity[] = [];
 
-          // Process each item in the chunk
-          for (const item of chunk) {
-            let isDataIncomplete = false;
-            const transformedItem: Record<string, any> = {}; // Create NEW object for each item
+            // Process each item in the chunk
+            for (const item of chunk) {
+              let isDataIncomplete = false;
+              const transformedItem: Record<string, any> = {}; // Create NEW object for each item
 
-            // Transform the item based on field mappings
-            for (const map of parsedFields) {
-              if (_.isEmpty(item[map.columnName])) {
-                isDataIncomplete = true;
+              // Transform the item based on field mappings
+              for (const map of parsedFields) {
+                if (_.isEmpty(item[map.columnName])) {
+                  isDataIncomplete = true;
+                }
+                transformedItem[map.mappedFieldName] = item[map.columnName];
               }
-              transformedItem[map.mappedFieldName] = item[map.columnName];
+
+              // Create and add the field value entity
+              const fieldValue = _documentFieldValueRepo.create({
+                documentFieldId: documentField.id,
+                documentFieldValue: transformedItem,
+              });
+              insertItems.push(fieldValue);
+              await _documentFieldValueRepo.save(insertItems);
+
+              // Count invalid items
+              if (isDataIncomplete) {
+                inValidCount += 1;
+              }
             }
 
-            // Create and add the field value entity
-            const fieldValue = _documentFieldValueRepo.create({
-              documentFieldId: documentField.id,
-              documentFieldValue: transformedItem,
-            });
-            insertItems.push(fieldValue);
-            await _documentFieldValueRepo.save(insertItems);
-
-            // Count invalid items
-            if (isDataIncomplete) {
-              inValidCount += 1;
-            }
+            // Bulk save all items in the chunk
+            // await _documentFieldValueRepo.save(insertItems);
+            console.log('Saved chunk with', insertItems.length, 'items');
           }
 
-          // Bulk save all items in the chunk
-          // await _documentFieldValueRepo.save(insertItems);
-          console.log('Saved chunk with', insertItems.length, 'items');
-        }
+          document.totalCount = rawValues.totalRows;
+          document.inValidCount = inValidCount;
+          document.validCount = rawValues.totalRows - inValidCount;
+          document.status = DocumentStatusEnum.COMPLETED;
+          await _documentRepo.save(document);
+          this._logger.log('Import completed for document with id: ', documentId);
+        } else {
+          const rawValues = await this.fileStorage.getFile(document.key, this.config.awsS3Config.bucketName, 'xlxs');
 
-        document.totalCount = rawValues.totalRows;
-        document.inValidCount = inValidCount;
-        document.validCount = rawValues.totalRows - inValidCount;
-        document.status = DocumentStatusEnum.COMPLETED;
-        await _documentRepo.save(document);
-        this._logger.log('Import completed for document with id: ', documentId);
+          const parsedFields = JSON.parse(job.data.fields);
+          const chunkSize = 20;
+          let inValidCount = 0;
+
+          for (let i = 0; i <= rawValues.totalRows; i += chunkSize) {
+            console.log('CHUNK', i, i + chunkSize);
+            const chunk = rawValues.data.slice(i, i + chunkSize);
+            const insertItems: DocumentFieldValueEntity[] = [];
+
+            // Process each item in the chunk
+            for (const item of chunk) {
+              let isDataIncomplete = false;
+              const transformedItem: Record<string, any> = {}; // Create NEW object for each item
+
+              // Transform the item based on field mappings
+              for (const map of parsedFields) {
+                if (_.isEmpty(item[String(map.columnName)])) {
+                  isDataIncomplete = true;
+                }
+                transformedItem[map.mappedFieldName] = item[map.columnName];
+              }
+
+              // Create and add the field value entity
+              const fieldValue = _documentFieldValueRepo.create({
+                documentFieldId: documentField.id,
+                documentFieldValue: transformedItem,
+              });
+              insertItems.push(fieldValue);
+              await _documentFieldValueRepo.save(insertItems);
+
+              // Count invalid items
+              if (isDataIncomplete) {
+                inValidCount += 1;
+              }
+            }
+
+            // Bulk save all items in the chunk
+            // await _documentFieldValueRepo.save(insertItems);
+            console.log('Saved chunk with', insertItems.length, 'items');
+          }
+
+          document.totalCount = rawValues.totalRows;
+          document.inValidCount = inValidCount;
+          document.validCount = rawValues.totalRows - inValidCount;
+          document.status = DocumentStatusEnum.COMPLETED;
+          await _documentRepo.save(document);
+          this._logger.log('Import completed for excel file with document with id: ', documentId);
+        }
       }
     } catch (ex) {
       console.log('Exception', ex);
