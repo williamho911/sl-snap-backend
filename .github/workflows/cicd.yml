@@ -17,7 +17,7 @@ permissions:
   
 jobs:
   build-deploy:
-    uses: oozou/cicd/.github/workflows/nodejs.yml@master
+    uses: oozou/cicd/.github/workflows/nodejs-deploy-ecs.yml@master
     secrets: inherit
     with:
       ECR_REPOSITORY_DEV:  cmrs-dev-th-cmrs-api-ecr
