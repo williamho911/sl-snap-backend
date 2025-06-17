@@ -18,11 +18,12 @@ export class ExcelStreamService {
   async processExcelFromS3(stream: any): Promise<any[]> {
     const buffer = await this.streamToBuffer(stream);
     const workbook = XLSX.read(buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames?.[0];
-
-    if (!sheetName) {
-      throw new Error('No sheet found in the Excel file.');
+    if(workbook.SheetNames[0]) {
+      const worksheet = workbook.Sheets[workbook?.SheetNames[0]];
+      if(worksheet)
+        return XLSX.utils.sheet_to_json(worksheet);
     }
-    return XLSX.utils.sheet_to_json(sheetName);
+
+    throw new Error('No sheet found in the Excel file.');
   }
 }
