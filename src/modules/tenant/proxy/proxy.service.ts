@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import {Injectable, NotFoundException} from '@nestjs/common';
 import { getPublicConnection } from '../../tenancy/tenancy.utils';
 import { ContextProvider } from '../../../providers/context.provider';
 import { Subscription, Tenant } from '../../public/tenants/tenant.entity';
@@ -6,6 +6,7 @@ import { SubscriptionPlan } from '../../public/subscription/subscription-plan.en
 import { tenantCMRS } from '../../../common/constants';
 import {CustomFieldEntity} from "../../public/custom-fields/custom-field.entity";
 import {CustomFieldCreateDto} from "../custom-field/dto/CustomFieldCreate.dto";
+import {CustomFieldEditDto} from "../custom-field/dto/CustomFieldEdit.dto";
 
 @Injectable()
 export class ProxyService {
@@ -44,7 +45,37 @@ export class ProxyService {
         description,
       }),
     );
+  }
 
+  async updateCustomField(model: CustomFieldEditDto): Promise<CustomFieldEntity> {
+    const { id, name, description } = model;
+
+    if (!name?.trim()) {
+      throw new Error('Name is required and cannot be empty');
+    }
+
+    const conn = await getPublicConnection();
+    const customFieldRepository = conn.getRepository(CustomFieldEntity);
+    
+    const updateResult = await customFieldRepository.update(
+      { id },
+      {
+        name: name.trim(),
+        identifier: name.trim().replace(/ /g, '_').toLowerCase(),
+        description: description?.trim() || '',
+      }
+    );
+
+    if (updateResult.affected === 0) {
+      throw new NotFoundException(`Custom field with ID ${id} not found`);
+    }
+
+    const updatedField = await customFieldRepository.findOne({ where: { id } });
+    if (!updatedField) {
+      throw new Error('Failed to retrieve updated custom field');
+    }
+
+    return updatedField;
   }
 
   async getTenantsWithSubscription(skip: number, take: number) {

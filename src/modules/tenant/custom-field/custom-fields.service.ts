@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
 import { ProxyService } from "../proxy/proxy.service";
+import {CustomFieldEditDto} from "./dto/CustomFieldEdit.dto";
 
 @Injectable()
 export class CustomFieldsService {
@@ -14,5 +15,9 @@ export class CustomFieldsService {
 
   async createCustomField(model: CustomFieldCreateDto) {
     await this.proxyService.createCustomField(model)
+  }
+
+  async updateCustomField(model: CustomFieldEditDto) {
+    await this.proxyService.updateCustomField(model)
   }
 }
