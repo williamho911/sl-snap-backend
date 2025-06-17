@@ -57,14 +57,16 @@ export class ProxyService {
     const conn = await getPublicConnection();
     const customFieldRepository = conn.getRepository(CustomFieldEntity);
     
-    const updateResult = await customFieldRepository.update(
-      { id },
-      {
-        name: name.trim(),
-        identifier: name.trim().replace(/ /g, '_').toLowerCase(),
-        description: description?.trim() || '',
-      }
-    );
+    const updateData: Partial<CustomFieldEntity> = {
+      name: name.trim(),
+      identifier: name.trim().replace(/ /g, '_').toLowerCase(),
+    };
+
+    if (description !== undefined) {
+      updateData.description = description.trim();
+    }
+
+    const updateResult = await customFieldRepository.update({ id }, updateData);
 
     if (updateResult.affected === 0) {
       throw new NotFoundException(`Custom field with ID ${id} not found`);

@@ -1,12 +1,15 @@
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CustomFieldEditDto {
   @IsNotEmpty()
+  @IsString()
   id!: string;
 
   @IsNotEmpty()
+  @IsString()
   name!: string;
 
-  @IsNotEmpty()
-  description!: string;
+  @IsOptional()
+  @IsString()
+  description?: string;
 }
