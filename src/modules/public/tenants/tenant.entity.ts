@@ -1,7 +1,46 @@
 import { Column, Entity, ManyToMany, ManyToOne, OneToMany } from 'typeorm';
 
 import { Base } from '../../../common/entities/abstract.entity';
-import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
+
+// Forward declaration to avoid circular imports
+interface ISubscriptionPlan {
+  id: string;
+  name: string;
+  maxUserAdmins: number;
+  maxUsers: number;
+  duration: number;
+  price: number;
+  modules: IModule[];
+}
+
+interface IModule {
+  id: string;
+  name: string;
+  identifier: string;
+  description: string;
+  subscriptionPlans: ISubscriptionPlan[];
+}
+
+interface ISubscription {
+  id: string;
+  subscriptionPlanId: string;
+  subscriptionPlan: ISubscriptionPlan;
+  originalPrice: number;
+  discountPercentage: number;
+  finalPrice: number;
+  startDate: Date;
+  endDate: Date;
+  tenantId: string;
+  tenant: ITenant;
+  notes: string;
+}
+
+interface ITenant {
+  id: string;
+  name: string;
+  slug: string;
+  subscriptions: ISubscription[];
+}
 
 @Entity({ name: 'tenants' })
 export class Tenant extends Base {
@@ -12,7 +51,7 @@ export class Tenant extends Base {
   slug!: string;
 
   @OneToMany(() => Subscription, (subscription) => subscription.tenant)
-  subscriptions: Subscription[];
+  subscriptions: ISubscription[];
 }
 
 @Entity({ name: 'modules' })
@@ -27,10 +66,10 @@ export class Module extends Base {
   description: string;
 
   @ManyToMany(
-    () => SubscriptionPlan,
+    'SubscriptionPlan',
     (subscriptionPlan) => subscriptionPlan.modules,
   )
-  subscriptionPlans: SubscriptionPlan[];
+  subscriptionPlans: ISubscriptionPlan[];
 }
 
 @Entity({ name: 'subscriptions' })
@@ -38,11 +77,11 @@ export class Subscription extends Base {
   @Column()
   subscriptionPlanId!: string;
 
-  @ManyToOne(() => SubscriptionPlan, {
+  @ManyToOne('SubscriptionPlan', {
     nullable: false,
     eager: true,
   })
-  subscriptionPlan!: SubscriptionPlan;
+  subscriptionPlan!: ISubscriptionPlan;
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   originalPrice!: number;
@@ -67,7 +106,7 @@ export class Subscription extends Base {
     eager: false,
     onDelete: 'RESTRICT',
   })
-  tenant!: Tenant;
+  tenant!: ITenant;
 
   @Column({ type: 'varchar', length: 300, nullable: true })
   notes: string;

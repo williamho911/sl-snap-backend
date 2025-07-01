@@ -18,6 +18,7 @@ import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 import { DocumentModule } from './modules/tenant/document/document.module';
 import { CustomFieldsModule } from './modules/tenant/custom-field/custom-fields.module';
 import { QueueModule } from './queues/queue.module';
+import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { QueueModule } from './queues/queue.module';
     DocumentModule,
     CustomFieldsModule,
     QueueModule,
+    TenantSettingsModule,
     ClsModule.forRoot({
       global: true,
       middleware: {
