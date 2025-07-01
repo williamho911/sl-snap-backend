@@ -2,7 +2,6 @@ import {Injectable, NotFoundException} from '@nestjs/common';
 import { getPublicConnection } from '../../tenancy/tenancy.utils';
 import { ContextProvider } from '../../../providers/context.provider';
 import { Subscription, Tenant } from '../../public/tenants/tenant.entity';
-import { SubscriptionPlan } from '../../public/subscription/subscription-plan.entity';
 import { tenantCMRS } from '../../../common/constants';
 import {CustomFieldEntity} from "../../public/custom-fields/custom-field.entity";
 import {CustomFieldCreateDto} from "../custom-field/dto/CustomFieldCreate.dto";
@@ -80,11 +79,11 @@ export class ProxyService {
     return updatedField;
   }
 
-  async getTenantsWithSubscription(skip: number, take: number) {
+  async getTenantsWithSubscription(skip: number, take: number): Promise<any[]> {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);
 
-    const getStatus = (subscriptions: Subscription[]) => {
+    const getStatus = (subscriptions: any[]) => {
       const currentSubscription = subscriptions[0];
       const currentDate = new Date();
       if (currentSubscription) {
@@ -153,7 +152,7 @@ export class ProxyService {
     return tenantRepository.findOne({ where: { slug } });
   }
 
-  async getCurrentTenantSubscription(): Promise<SubscriptionPlan | null> {
+  async getCurrentTenantSubscription(): Promise<any | null> {
     const conn = await getPublicConnection();
 
     const tenantRepository = conn.getRepository(Tenant);

@@ -1,5 +1,4 @@
 import { Column, Entity, ManyToMany, ManyToOne, OneToMany } from 'typeorm';
-
 import { Base } from '../../../common/entities/abstract.entity';
 
 // Forward declaration to avoid circular imports
@@ -67,7 +66,7 @@ export class Module extends Base {
 
   @ManyToMany(
     'SubscriptionPlan',
-    (subscriptionPlan) => subscriptionPlan.modules,
+    (subscriptionPlan: ISubscriptionPlan) => subscriptionPlan.modules,
   )
   subscriptionPlans: ISubscriptionPlan[];
 }

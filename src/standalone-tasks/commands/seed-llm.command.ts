@@ -14,7 +14,7 @@ export class SeedLLMCommand extends CommandRunner {
     super();
   }
 
-  async run(passedParam: string[], options: SeedLLMOptions): Promise<void> {
+  async run(_passedParam: string[], options: SeedLLMOptions): Promise<void> {
     if (!options.tenant) {
       console.error('Please provide tenant ID using --tenant option');
       process.exit(1);

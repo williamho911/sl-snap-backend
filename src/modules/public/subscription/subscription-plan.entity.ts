@@ -37,7 +37,7 @@ export class SubscriptionPlan extends Base {
   @Column({ type: 'decimal', precision: 12, scale: 2, nullable: false })
   price!: number;
 
-  @ManyToMany('Module', (module) => module.subscriptionPlans)
+  @ManyToMany('Module', (module: IModule) => module.subscriptionPlans)
   @JoinTable({
     name: 'subscription_plan_modules',
     joinColumn: { name: 'subscription_plan_id', referencedColumnName: 'id' },
