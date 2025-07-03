@@ -120,7 +120,7 @@ export class AuthService {
       }
 
       return await this.generateAccessTokens(payload);
-    } catch (err) {
+    } catch {
       throw new InvalidRefreshTokenError();
     }
   }

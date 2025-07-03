@@ -15,7 +15,7 @@ export class EncryptionService {
         JSON.stringify(jsonString),
         secretKey,
       ).toString();
-    } catch (ex) {
+    } catch {
       throw new Error('unable to encrypt data');
     }
   }

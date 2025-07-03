@@ -1,5 +1,5 @@
-import {Column, Entity} from "typeorm";
-import {Base} from "../../../common/entities/abstract.entity";
+import { Column, Entity } from 'typeorm';
+import { Base } from '../../../common/entities/abstract.entity';
 
 @Entity({ name: 'custom_fields' })
 export class CustomFieldEntity extends Base {

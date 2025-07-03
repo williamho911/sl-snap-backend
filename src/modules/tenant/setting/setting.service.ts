@@ -1,7 +1,7 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
-import { Connection, Repository } from "typeorm";
-import { LLMModelEntity } from "./entities/llm-model.entity";
-import { CONNECTION } from "../../tenancy/tenancy.symbols";
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Connection, Repository } from 'typeorm';
+import { LLMModelEntity } from './entities/llm-model.entity';
+import { CONNECTION } from '../../tenancy/tenancy.symbols';
 
 @Injectable()
 export class TenantSettingsService {
@@ -22,12 +22,12 @@ export class TenantSettingsService {
     try {
       const models = await this.llmModelRepository.find({
         where: { isActive: true },
-        order: { createdAt: 'DESC' }
+        order: { createdAt: 'DESC' },
       });
 
       return {
         models,
-        count: models.length
+        count: models.length,
       };
     } catch (error) {
       this.logger.error('Failed to fetch LLM models', error);
@@ -42,7 +42,7 @@ export class TenantSettingsService {
 
     try {
       const result = await this.llmModelRepository.update(modelId, updateData);
-      
+
       if (result.affected === 0) {
         throw new Error('LLM Model not found');
       }

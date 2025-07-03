@@ -83,7 +83,7 @@ export class UsersService {
       query.andWhere('user.isInternal = :isInternal', { isInternal: false });
     }
 
-    const result = await query.getMany()
+    const result = await query.getMany();
 
     return result.map((user) => ({
       ...user,
@@ -311,7 +311,7 @@ export class UsersService {
     });
 
     // Create demo user account to tenant
-    [...tenantSet].map(async (tenantSlug) => {
+    await Promise.all([...tenantSet].map(async (tenantSlug) => {
       const tenantConn = await getTenantConnection(tenantSlug);
       await tenantConn.transaction(async (entityManager) => {
         const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
@@ -323,7 +323,7 @@ export class UsersService {
           isInternal: true,
         });
       });
-    });
+    }));
 
     const variables = {
       COMPANY_NAME: tenant.name,

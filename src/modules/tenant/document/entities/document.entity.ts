@@ -1,14 +1,6 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  OneToOne,
-} from 'typeorm';
+import { Column, Entity, OneToOne } from 'typeorm';
 import { Base } from '../../../../common/entities/abstract.entity';
 import { ApiProperty } from '@nestjs/swagger';
-import { User } from '../../user/entities/user-otp.entity';
 import { DocumentStatusEnum } from './documentField.entity';
 
 @Entity({ name: 'documents' })
@@ -43,16 +35,9 @@ export class DocumentEntity extends Base {
   @Column({ default: 0 })
   inValidCount: number;
 
-  @ManyToOne(() => User, {
-    nullable: false,
-    onDelete: 'CASCADE',
-  })
-  @JoinColumn({ name: 'user_id' })
-  user!: User;
-
-  @Column()
-  @Index()
-  userId!: string;
+  @ApiProperty()
+  @Column({ nullable: true })
+  userId: string;
 
   @Column({
     type: 'enum',

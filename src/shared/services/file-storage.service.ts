@@ -125,13 +125,14 @@ export class FileStorageService {
         totalRows: rows.length,
       };
     } else {
-      const parsedExcel = await this.excelStreamService.processExcelFromS3(stream);
+      const parsedExcel =
+        await this.excelStreamService.processExcelFromS3(stream);
 
       return {
         columns: Object.keys(parsedExcel[0]),
         data: parsedExcel,
         totalRows: parsedExcel.length,
-      }
+      };
     }
   }
 

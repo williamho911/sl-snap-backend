@@ -125,7 +125,6 @@ export class DocumentService {
     const { skip, take } = params;
     const [items, count] = await this.documentRepository
       .createQueryBuilder('document')
-      .leftJoinAndSelect('document.user', 'user')
       .orderBy('document.createdAt', 'DESC')
       .skip(skip)
       .take(take)

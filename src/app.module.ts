@@ -17,6 +17,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/tenant/auth/guards/jwt-auth.guard';
 import { DocumentModule } from './modules/tenant/document/document.module';
 import { CustomFieldsModule } from './modules/tenant/custom-field/custom-fields.module';
+import { ClassificationSchemaModule } from './modules/tenant/classification-schema/classification-schema.module';
 import { QueueModule } from './queues/queue.module';
 import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
 
@@ -34,6 +35,7 @@ import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
     ProxyModule,
     DocumentModule,
     CustomFieldsModule,
+    ClassificationSchemaModule,
     QueueModule,
     TenantSettingsModule,
     ClsModule.forRoot({

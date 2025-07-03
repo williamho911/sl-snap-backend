@@ -50,8 +50,8 @@ export class SeedService {
         pricing: {
           inputCost: 0.005,
           outputCost: 0.015,
-          currency: 'USD'
-        }
+          currency: 'USD',
+        },
       },
       {
         name: 'Claude 3.5 Sonnet',
@@ -63,8 +63,8 @@ export class SeedService {
         pricing: {
           inputCost: 0.003,
           outputCost: 0.015,
-          currency: 'USD'
-        }
+          currency: 'USD',
+        },
       },
       {
         name: 'Gemini 1.5 Pro',
@@ -76,22 +76,26 @@ export class SeedService {
         pricing: {
           inputCost: 0.0035,
           outputCost: 0.0105,
-          currency: 'USD'
-        }
-      }
+          currency: 'USD',
+        },
+      },
     ];
 
     for (const modelData of seedData) {
       const existingModel = await llmModelRepository.findOne({
-        where: { name: modelData.name }
+        where: { name: modelData.name },
       });
 
       if (!existingModel) {
         const model = llmModelRepository.create(modelData);
         await llmModelRepository.save(model);
-        console.log(`Created LLM model: ${modelData.name} for tenant: ${tenantId}`);
+        console.log(
+          `Created LLM model: ${modelData.name} for tenant: ${tenantId}`,
+        );
       } else {
-        console.log(`LLM model already exists: ${modelData.name} for tenant: ${tenantId}`);
+        console.log(
+          `LLM model already exists: ${modelData.name} for tenant: ${tenantId}`,
+        );
       }
     }
 

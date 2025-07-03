@@ -2,7 +2,8 @@ import {
   Body,
   ClassSerializerInterceptor,
   Controller,
-  Get, Patch,
+  Get,
+  Patch,
   Post,
   Query,
   UseInterceptors,
@@ -14,7 +15,7 @@ import { Public } from '../../../common/decorators/public.decorator';
 import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
-import {CustomFieldEditDto} from "./dto/CustomFieldEdit.dto";
+import { CustomFieldEditDto } from './dto/CustomFieldEdit.dto';
 
 @Controller('custom-fields')
 @UseInterceptors(ClassSerializerInterceptor)
@@ -38,9 +39,9 @@ export class CustomFieldsController {
     await this.customFieldService.createCustomField(payload);
   }
 
-@Patch('')
-@Roles(RoleName.Superuser)
+  @Patch('')
+  @Roles(RoleName.Superuser)
   async updateCustomField(@Body() payload: CustomFieldEditDto) {
-    return await this.customFieldService.updateCustomField(payload)
+    return await this.customFieldService.updateCustomField(payload);
   }
 }

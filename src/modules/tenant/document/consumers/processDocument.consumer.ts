@@ -58,7 +58,7 @@ export class ProcessDocumentConsumer {
       });
 
       if (documentField && document) {
-        if(document.mime === 'text/csv') {
+        if (document.mime === 'text/csv') {
           const rawValues = await this.fileStorage.readAllFileValues(
             document.key,
             this.config.awsS3Config.bucketName,
@@ -109,9 +109,16 @@ export class ProcessDocumentConsumer {
           document.validCount = rawValues.totalRows - inValidCount;
           document.status = DocumentStatusEnum.COMPLETED;
           await _documentRepo.save(document);
-          this._logger.log('Import completed for document with id: ', documentId);
+          this._logger.log(
+            'Import completed for document with id: ',
+            documentId,
+          );
         } else {
-          const rawValues = await this.fileStorage.getFile(document.key, this.config.awsS3Config.bucketName, 'xlxs');
+          const rawValues = await this.fileStorage.getFile(
+            document.key,
+            this.config.awsS3Config.bucketName,
+            'xlxs',
+          );
 
           const parsedFields = JSON.parse(job.data.fields);
           const chunkSize = 20;
@@ -159,7 +166,10 @@ export class ProcessDocumentConsumer {
           document.validCount = rawValues.totalRows - inValidCount;
           document.status = DocumentStatusEnum.COMPLETED;
           await _documentRepo.save(document);
-          this._logger.log('Import completed for excel file with document with id: ', documentId);
+          this._logger.log(
+            'Import completed for excel file with document with id: ',
+            documentId,
+          );
         }
       }
     } catch (ex) {

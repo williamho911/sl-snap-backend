@@ -72,7 +72,7 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   private getToken(request: Request) {
-    const [_, token] =
+    const [, token] =
       (request.headers as { authorization?: string })?.authorization?.split(
         ' ',
       ) ?? [];
