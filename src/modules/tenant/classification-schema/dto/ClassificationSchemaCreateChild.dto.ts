@@ -15,11 +15,19 @@ export class ClassificationSchemaCreateChildDto {
 
   @IsNotEmpty()
   @IsString()
-  name!: string;
+  abbreviation!: string; // e.g., MR, TO, TF
 
   @IsNotEmpty()
   @IsString()
-  definition!: string;
+  name!: string; // Full name
+
+  @IsNotEmpty()
+  @IsString()
+  definition!: string; // Description/definition
+
+  @IsOptional()
+  @IsString()
+  examples?: string; // Optional examples or sample keywords
 
   @IsOptional()
   @IsBoolean()

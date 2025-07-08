@@ -5,10 +5,16 @@ export class ClassificationSchemaListDto {
   id!: string;
 
   @Expose()
+  abbreviation!: string;
+
+  @Expose()
   name!: string;
 
   @Expose()
   definition!: string;
+
+  @Expose()
+  examples?: string;
 
   @Expose()
   status!: boolean;

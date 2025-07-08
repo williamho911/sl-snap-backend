@@ -306,7 +306,7 @@ export class ProxyService {
   }
 
   async createClassificationSchema(model: ClassificationSchemaCreateDto) {
-    const { name, definition, status = true, parentId } = model;
+    const { abbreviation, name, definition, status = true, parentId, examples } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);
@@ -350,6 +350,7 @@ export class ProxyService {
 
     const schema = await classificationSchemaRepository.save(
       classificationSchemaRepository.create({
+        abbreviation,
         name,
         definition,
         status,
@@ -357,6 +358,7 @@ export class ProxyService {
         level,
         sortOrder,
         path,
+        examples,
       }),
     );
 
@@ -366,7 +368,7 @@ export class ProxyService {
   async updateClassificationSchema(
     model: ClassificationSchemaEditDto,
   ): Promise<ClassificationSchemaEntity> {
-    const { id, name, definition, status, parentId, sortOrder } = model;
+    const { id, abbreviation, name, definition, status, parentId, sortOrder, examples } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);
@@ -385,6 +387,9 @@ export class ProxyService {
 
     const updateData: Partial<ClassificationSchemaEntity> = {};
 
+    if (abbreviation !== undefined) {
+      updateData.abbreviation = abbreviation.trim();
+    }
     if (name !== undefined) {
       updateData.name = name.trim();
     }
@@ -396,6 +401,9 @@ export class ProxyService {
     }
     if (sortOrder !== undefined) {
       updateData.sortOrder = sortOrder;
+    }
+    if (examples !== undefined) {
+      updateData.examples = examples?.trim();
     }
 
     // Handle parent change (moving in tree)
@@ -492,7 +500,7 @@ export class ProxyService {
   async createChildClassificationSchema(
     model: ClassificationSchemaCreateChildDto,
   ) {
-    const { parentId, name, definition, status = true, sortOrder } = model;
+    const { parentId, abbreviation, name, definition, status = true, sortOrder, examples } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);
@@ -523,6 +531,7 @@ export class ProxyService {
 
     const schema = await classificationSchemaRepository.save(
       classificationSchemaRepository.create({
+        abbreviation,
         name,
         definition,
         status,
@@ -530,6 +539,7 @@ export class ProxyService {
         level,
         sortOrder: childSortOrder,
         path,
+        examples,
       }),
     );
 

@@ -4,11 +4,17 @@ import type { ClassificationLabelEntity } from './classification-label.entity';
 
 @Entity({ name: 'classification_schemas' })
 export class ClassificationSchemaEntity extends Base {
+  @Column({ nullable: false, length: 10 })
+  abbreviation!: string; // e.g., WO, AO, TS, MR, TO, TF
+
   @Column({ nullable: false })
-  name!: string;
+  name!: string; // Full name e.g., Welcome Offer, Always On
 
   @Column({ nullable: false, type: 'text' })
-  definition!: string;
+  definition!: string; // Description/definition
+
+  @Column({ nullable: true, type: 'text' })
+  examples?: string; // Optional examples or sample keywords
 
   @Column({ nullable: false, default: true })
   status!: boolean;

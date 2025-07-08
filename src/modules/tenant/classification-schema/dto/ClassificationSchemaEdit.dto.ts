@@ -15,11 +15,19 @@ export class ClassificationSchemaEditDto {
 
   @IsOptional()
   @IsString()
+  abbreviation?: string;
+
+  @IsOptional()
+  @IsString()
   name?: string;
 
   @IsOptional()
   @IsString()
   definition?: string;
+
+  @IsOptional()
+  @IsString()
+  examples?: string;
 
   @IsOptional()
   @IsBoolean()
