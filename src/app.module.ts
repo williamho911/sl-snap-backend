@@ -20,6 +20,7 @@ import { CustomFieldsModule } from './modules/tenant/custom-field/custom-fields.
 import { ClassificationSchemaModule } from './modules/tenant/classification-schema/classification-schema.module';
 import { QueueModule } from './queues/queue.module';
 import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
+import { AmaModule } from './modules/tenant/ama/ama.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
     ClassificationSchemaModule,
     QueueModule,
     TenantSettingsModule,
+    AmaModule,
     ClsModule.forRoot({
       global: true,
       middleware: {

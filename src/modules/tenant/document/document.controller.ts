@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
   UploadedFiles,
   UseInterceptors,
@@ -89,5 +90,27 @@ export class DocumentController {
     @Body() payload: DocumentFieldMappingDto[],
   ) {
     await this.documentService.createDocumentFieldMappings(documentId, payload);
+  }
+
+  @Put('/:documentId/classification-schema')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async updateDocumentClassificationSchema(
+    @Param('documentId') documentId: string,
+    @Body('classificationSchemaId') classificationSchemaId: string,
+  ) {
+    return await this.documentService.updateDocumentClassificationSchema(
+      documentId,
+      classificationSchemaId,
+    );
+  }
+
+  @Get('/:documentId/with-classification')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getDocumentWithClassificationSchema(
+    @Param('documentId') documentId: string,
+  ) {
+    return await this.documentService.getDocumentWithClassificationSchema(
+      documentId,
+    );
   }
 }

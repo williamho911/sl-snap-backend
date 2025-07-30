@@ -214,4 +214,24 @@ export class DocumentService {
       );
     }
   }
+
+  async updateDocumentClassificationSchema(
+    documentId: string,
+    classificationSchemaId: string,
+  ) {
+    const document = await this.getDocument(documentId);
+    if (document) {
+      document.classificationSchemaId = classificationSchemaId;
+      await this.documentRepository.save(document);
+      return document;
+    }
+    throw new Error(`Document with ID ${documentId} not found`);
+  }
+
+  async getDocumentWithClassificationSchema(documentId: string) {
+    return await this.documentRepository.findOne({
+      where: { id: documentId },
+      relations: ['classificationSchema'],
+    });
+  }
 }

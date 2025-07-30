@@ -1,7 +1,8 @@
-import { Column, Entity, OneToOne } from 'typeorm';
+import { Column, Entity, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
 import { Base } from '../../../../common/entities/abstract.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { DocumentStatusEnum } from './documentField.entity';
+import type { ClassificationSchemaEntity } from '../../classification-schema/entities/classification-schema.entity';
 
 @Entity({ name: 'documents' })
 export class DocumentEntity extends Base {
@@ -51,6 +52,15 @@ export class DocumentEntity extends Base {
     nullable: true,
   })
   documentFieldId?: string;
+
+  // Classification Schema Association
+  @ApiProperty()
+  @Column({ nullable: true, name: 'classification_schema_id' })
+  classificationSchemaId?: string;
+
+  @ManyToOne('ClassificationSchemaEntity', { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'classification_schema_id' })
+  classificationSchema?: ClassificationSchemaEntity;
 }
 
 @Entity({ name: 'document_fields' })
