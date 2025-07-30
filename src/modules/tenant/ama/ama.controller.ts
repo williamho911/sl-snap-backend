@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, UseGuards, Req } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req } from '@nestjs/common';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
 import { AskQuestionDto, AmaChatDto } from './dto/ask-question.dto';
@@ -26,7 +26,6 @@ export class AmaController {
   @Roles(RoleName.Superuser, RoleName.Admin)
   async chat(
     @Body() amaChatDto: AmaChatDto,
-    @Req() request: any,
   ): Promise<AmaResponseDto> {
     // const tenantId = request.tenantId;
     // const userId = request.user.id;

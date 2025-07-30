@@ -72,7 +72,7 @@ export class AmaService {
         processingTime,
         sources: this.mapSources(response.data.sources),
       };
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(`Error in askQuestion: ${error.message}`, error.stack);
       
       if (error.response?.status === 401) {
@@ -134,7 +134,7 @@ export class AmaService {
         processingTime,
         sources: this.mapSources(response.data.sources),
       };
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(`Error in chat: ${error.message}`, error.stack);
       
       return {
@@ -162,11 +162,11 @@ export class AmaService {
       try {
         const schemas = await Promise.all(
           classificationSchemaIds.map(id => 
-            this.classificationSchemaService.findOne(id)
+            this.classificationSchemaService.getClassificationSchemaById(id)
           )
         );
         context.classificationSchemas = schemas.filter(Boolean);
-      } catch (error) {
+      } catch (error: any) {
         this.logger.warn(`Failed to fetch classification schemas: ${error.message}`);
       }
     }
@@ -176,11 +176,11 @@ export class AmaService {
       try {
         const documents = await Promise.all(
           documentIds.map(id => 
-            this.documentService.findOne(id)
+            this.documentService.getDocument(id)
           )
         );
         context.documents = documents.filter(Boolean);
-      } catch (error) {
+      } catch (error: any) {
         this.logger.warn(`Failed to fetch documents: ${error.message}`);
       }
     }
