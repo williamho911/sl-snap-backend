@@ -5,6 +5,7 @@ import { AmaResponseDto, AmaSourceDto } from './dto/ama-response.dto';
 import { ClassificationSchemaService } from '../classification-schema/classification-schema.service';
 import { DocumentService } from '../document/document.service';
 import axios, { AxiosInstance } from 'axios';
+import { Observable } from 'rxjs';
 
 @Injectable()
 export class AmaService {
@@ -71,6 +72,7 @@ export class AmaService {
         responseFormat: askQuestionDto.responseFormat,
         processingTime,
         sources: this.mapSources(response.data.sources),
+        thinking: response.data.thinking,
       };
     } catch (error: any) {
       this.logger.error(`Error in askQuestion: ${error.message}`, error.stack);
@@ -133,6 +135,7 @@ export class AmaService {
         responseFormat: amaChatDto.responseFormat,
         processingTime,
         sources: this.mapSources(response.data.sources),
+        thinking: response.data.thinking,
       };
     } catch (error: any) {
       this.logger.error(`Error in chat: ${error.message}`, error.stack);
@@ -202,11 +205,102 @@ export class AmaService {
     }));
   }
 
+  chatStream(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Observable<any> {
+    return new Observable((observer) => {
+      this.processChatStream(tenantId, userId, amaChatDto, observer);
+    });
+  }
+
+  private async processChatStream(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+    observer: any,
+  ) {
+    try {
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: context,
+        tenantId: tenantId,
+        userId: userId,
+      };
+
+      this.logger.debug(`Sending streaming chat request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make streaming request to cmrs-poc API
+      const response = await this.pocApiClient.post('/api/chat/stream', pocRequest, {
+        responseType: 'stream',
+      });
+
+      response.data.on('data', (chunk: Buffer) => {
+        const lines = chunk.toString().split('\n');
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.substring(6));
+              observer.next({ data });
+            } catch (error) {
+              this.logger.warn(`Failed to parse streaming data: ${error.message}`);
+            }
+          }
+        }
+      });
+
+      response.data.on('end', () => {
+        observer.complete();
+      });
+
+      response.data.on('error', (error: any) => {
+        this.logger.error(`Streaming error: ${error.message}`);
+        observer.error(error);
+      });
+
+    } catch (error: any) {
+      this.logger.error(`Error in chatStream: ${error.message}`, error.stack);
+      observer.error(error);
+    }
+  }
+
   async getAvailableModels(): Promise<string[]> {
     return Object.values(AmaModelProvider);
   }
 
   async getResponseFormats(): Promise<string[]> {
     return Object.values(AmaResponseFormat);
+  }
+
+  async getAvailableDatasets(): Promise<string[]> {
+    try {
+      // Make request to cmrs-poc API to get available datasets
+      const response = await this.pocApiClient.get('/api/datasets');
+      return response.data.datasets || [];
+    } catch (error: any) {
+      this.logger.error(`Error fetching datasets: ${error.message}`, error.stack);
+      // Return fallback datasets if API call fails
+      return [
+        '2025-06-25 Data (SC)',
+        '2025-06-25 Data (HSBC)',
+        '2025-06-25 Data (BOC)',
+        '2025-06-25 Data (BAE)',
+        '2025-06-25 Data (DBS)',
+        '2025-06-25 Data (Citi)'
+      ];
+    }
   }
 }

@@ -7,6 +7,7 @@ export class AmaResponseDto {
   responseFormat?: string;
   processingTime?: number;
   sources?: AmaSourceDto[];
+  thinking?: string;
 }
 
 export class AmaSourceDto {

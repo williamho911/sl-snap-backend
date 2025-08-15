@@ -1,4 +1,5 @@
-import { Controller, Post, Body, Get, Req } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req, Sse } from '@nestjs/common';
+import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
 import { AskQuestionDto, AmaChatDto } from './dto/ask-question.dto';
@@ -45,5 +46,21 @@ export class AmaController {
   async getResponseFormats(): Promise<{ formats: string[] }> {
     const formats = await this.amaService.getResponseFormats();
     return { formats };
+  }
+
+  @Get('datasets')
+  async getAvailableDatasets(): Promise<{ datasets: string[] }> {
+    const datasets = await this.amaService.getAvailableDatasets();
+    return { datasets };
+  }
+
+  @Sse('chat/stream')
+  chatStream(
+    @Body() amaChatDto: AmaChatDto,
+  ): Observable<any> {
+    const tenantId = 'ama-rrwe';
+    const userId = '09292';
+    
+    return this.amaService.chatStream(tenantId, userId, amaChatDto);
   }
 }
