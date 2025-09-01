@@ -2,7 +2,7 @@ import { IsString, IsNotEmpty, IsOptional, IsArray, IsEnum, IsObject } from 'cla
 import { Type } from 'class-transformer';
 
 export enum AmaModelProvider {
-  GEMINI = 'gemini-2.5-pro-preview-03-25',
+  GEMINI = 'gemini-2.5-pro',
   OPENAI = 'o3-mini',
   GROQ_LLAMA = 'meta-llama/llama-4-scout-17b-16e-instruct',
   GROQ_DEEPSEEK = 'deepseek-r1-distill-qwen-32b'

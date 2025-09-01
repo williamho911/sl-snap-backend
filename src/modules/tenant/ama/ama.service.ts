@@ -128,6 +128,8 @@ export class AmaService {
 
       const processingTime = Date.now() - startTime;
 
+      console.log('ANSWER', response.data)
+
       return {
         success: true,
         data: response.data.answer,
@@ -146,6 +148,63 @@ export class AmaService {
         model: amaChatDto.model,
         responseFormat: amaChatDto.responseFormat,
       };
+    }
+  }
+
+  async chatStreamlitCompatible(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc compatible with the streamlit endpoint
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: {
+          ...context,
+          filters: amaChatDto.context?.filters || {
+            dataset: '2025-05-07 Data',
+            categories: ['Customer Experience'],
+            timeRange: 'all-time',
+            sentiments: []
+          }
+        },
+        tenantId: tenantId,
+        userId: userId,
+      };
+
+      this.logger.debug(`Sending streamlit compatible request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API streamlit compatible endpoint
+      const response = await this.pocApiClient.post('/api/chat-streamlit-compatible', pocRequest);
+
+      const processingTime = Date.now() - startTime;
+
+      this.logger.debug(`Streamlit compatible request completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error in chatStreamlitCompatible: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        this.logger.error(`POC API Error Response: ${JSON.stringify(error.response.data)}`);
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to process streamlit compatible chat: ${error.message}`);
     }
   }
 
@@ -292,15 +351,210 @@ export class AmaService {
       return response.data.datasets || [];
     } catch (error: any) {
       this.logger.error(`Error fetching datasets: ${error.message}`, error.stack);
-      // Return fallback datasets if API call fails
-      return [
-        '2025-06-25 Data (SC)',
-        '2025-06-25 Data (HSBC)',
-        '2025-06-25 Data (BOC)',
-        '2025-06-25 Data (BAE)',
-        '2025-06-25 Data (DBS)',
-        '2025-06-25 Data (Citi)'
-      ];
+      return [];
+    }
+  }
+
+  async getThinking(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: context,
+      };
+
+      this.logger.debug(`Sending thinking request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.post('/thinking', pocRequest);
+      
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Thinking request completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error in getThinking: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to get thinking: ${error.message}`);
+    }
+  }
+
+  async generateSummary(
+    answersData: string,
+    originalQuery: string,
+    model: string,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        answers_data: answersData,
+        original_query: originalQuery,
+        model: model,
+      };
+
+      this.logger.debug(`Sending summary generation request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.post('/api/generate-summary', pocRequest);
+      
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Summary generation completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error in generateSummary: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to generate summary: ${error.message}`);
+    }
+  }
+
+  async generateStructuredText(
+    header: string,
+    footer: string,
+    answersData: string,
+    model: string,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        header: header,
+        footer: footer,
+        answers_data: answersData,
+        model: model,
+      };
+
+      this.logger.debug(`Sending structured text generation request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.post('/api/generate-structured-text', pocRequest);
+      
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Structured text generation completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error in generateStructuredText: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to generate structured text: ${error.message}`);
+    }
+  }
+
+  async enhancedAnalysis(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: context,
+      };
+
+      this.logger.debug(`Sending enhanced analysis request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.post('/api/enhanced-analysis', pocRequest);
+      
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Enhanced analysis completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error in enhancedAnalysis: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to run enhanced analysis: ${error.message}`);
+    }
+  }
+
+  async getFilteredDataset(datasetName: string): Promise<any[]> {
+    try {
+      // Make request to cmrs-poc API to get filtered dataset
+      const response = await this.pocApiClient.get(`/api/filtered-dataset/${encodeURIComponent(datasetName)}`);
+      return response.data.data || [];
+    } catch (error: any) {
+      this.logger.error(`Error fetching filtered dataset: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  async getDatasetCharts(dataset: string, filters?: any): Promise<any> {
+    try {
+      const startTime = Date.now();
+      
+      // Prepare request for cmrs-poc
+      const pocRequest = {
+        dataset: dataset,
+        filters: filters
+      };
+
+      this.logger.debug(`Sending dataset charts request to cmrs-poc: ${JSON.stringify(pocRequest)}`);
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.post('/api/dataset-charts', pocRequest);
+      
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Dataset charts request completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error getting dataset charts: ${error.message}`, error.stack);
+      
+      if (error.response) {
+        throw new BadRequestException(`POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`);
+      }
+      
+      throw new BadRequestException(`Failed to get dataset charts: ${error.message}`);
     }
   }
 }

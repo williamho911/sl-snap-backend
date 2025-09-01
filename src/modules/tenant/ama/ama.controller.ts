@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Req, Sse } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req, Sse, Param } from '@nestjs/common';
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
@@ -23,8 +23,7 @@ export class AmaController {
     return this.amaService.askQuestion(tenantId, userId, askQuestionDto);
   }
 
-  @Post('chat')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Post('chatting')
   async chat(
     @Body() amaChatDto: AmaChatDto,
   ): Promise<AmaResponseDto> {
@@ -34,6 +33,17 @@ export class AmaController {
     const userId = '09292';
     
     return this.amaService.chat(tenantId, userId, amaChatDto);
+  }
+
+  @Post('chat-streamlit-compatible')
+  async chatStreamlitCompatible(
+    @Body() amaChatDto: AmaChatDto,
+    @Req() request: any,
+  ): Promise<any> {
+    const tenantId = request.tenantId || 'test-tenant';
+    const userId = request.user?.id || 'test-user';
+    
+    return this.amaService.chatStreamlitCompatible(tenantId, userId, amaChatDto);
   }
 
   @Get('models')
@@ -62,5 +72,58 @@ export class AmaController {
     const userId = '09292';
     
     return this.amaService.chatStream(tenantId, userId, amaChatDto);
+  }
+
+  @Post('thinking')
+  async getThinking(
+    @Body() amaChatDto: AmaChatDto,
+    @Req() request: any,
+  ): Promise<any> {
+    const tenantId = request.tenantId || 'test-tenant';
+    const userId = request.user?.id || 'test-user';
+    return this.amaService.getThinking(tenantId, userId, amaChatDto);
+  }
+
+  @Post('generate-summary')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async generateSummary(
+    @Body() body: { answersData: string; originalQuery: string; model: string },
+  ): Promise<any> {
+    return this.amaService.generateSummary(body.answersData, body.originalQuery, body.model);
+  }
+
+  @Post('generate-structured-text')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async generateStructuredText(
+    @Body() body: { header: string; footer: string; answersData: string; model: string },
+  ): Promise<any> {
+    return this.amaService.generateStructuredText(body.header, body.footer, body.answersData, body.model);
+  }
+
+  @Post('enhanced-analysis')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async enhancedAnalysis(
+    @Body() amaChatDto: AmaChatDto,
+    @Req() request: any,
+  ): Promise<any> {
+    const tenantId = request.tenantId || 'ama-rrwe';
+    const userId = request.user?.id || '09292';
+    
+    return this.amaService.enhancedAnalysis(tenantId, userId, amaChatDto);
+  }
+
+  @Get('filtered-dataset/:datasetName')
+  async getFilteredDataset(
+    @Param('datasetName') datasetName: string,
+  ): Promise<{ data: any[] }> {
+    const data = await this.amaService.getFilteredDataset(datasetName);
+    return { data };
+  }
+
+  @Post('dataset-charts')
+  async getDatasetCharts(
+    @Body() request: { dataset: string; filters?: any },
+  ): Promise<any> {
+    return this.amaService.getDatasetCharts(request.dataset, request.filters);
   }
 }
