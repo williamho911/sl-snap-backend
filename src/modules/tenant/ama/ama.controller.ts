@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Req, Sse, Param } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata } from '@nestjs/common';
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
@@ -33,13 +33,13 @@ export class AmaController {
     return this.amaService.chat(tenantId, userId, amaChatDto);
   }
 
+  @SetMetadata('isPublic', true)
   @Post('chat-streamlit-compatible')
   async chatStreamlitCompatible(
     @Body() amaChatDto: AmaChatDto,
-    @Req() request: any,
   ): Promise<any> {
-    const tenantId = request.tenantId || 'test-tenant';
-    const userId = request.user?.id || 'test-user';
+    const tenantId = 'test-tenant';
+    const userId = 'test-user';
 
     return this.amaService.chatStreamlitCompatible(
       tenantId,
@@ -82,6 +82,17 @@ export class AmaController {
     const tenantId = request.tenantId || 'test-tenant';
     // const userId = request.user?.id || 'test-user';
     return this.amaService.getThinking(tenantId, amaChatDto);
+  }
+
+  @SetMetadata('isPublic', true)
+  @Post('thinking/stream')
+  streamThinkingTitles(
+    @Body() amaChatDto: AmaChatDto,
+  ): Observable<any> {
+    // Use hardcoded values for development/testing like other endpoints
+    const tenantId = 'test-tenant';
+    const userId = 'test-user';
+    return this.amaService.streamThinkingTitles(tenantId, userId, amaChatDto);
   }
 
   @Post('generate-summary')

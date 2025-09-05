@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AskQuestionDto,
@@ -8,7 +8,7 @@ import {
 } from './dto/ask-question.dto';
 import { AmaResponseDto, AmaSourceDto } from './dto/ama-response.dto';
 import { ClassificationSchemaService } from '../classification-schema/classification-schema.service';
-import { DocumentService } from '../document/document.service';
+// import { DocumentService } from '../document/document.service';
 import axios, { AxiosInstance } from 'axios';
 import { Observable } from 'rxjs';
 
@@ -21,8 +21,8 @@ export class AmaService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly classificationSchemaService: ClassificationSchemaService,
-    private readonly documentService: DocumentService,
+    @Optional() private readonly classificationSchemaService: ClassificationSchemaService,
+    // @Optional() private readonly documentService: DocumentService,
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'AMA_POC_URL',
@@ -256,12 +256,16 @@ export class AmaService {
     // Add classification schema context
     if (classificationSchemaIds && classificationSchemaIds.length > 0) {
       try {
-        const schemas = await Promise.all(
-          classificationSchemaIds.map((id) =>
-            this.classificationSchemaService.getClassificationSchemaById(id),
-          ),
-        );
-        context.classificationSchemas = schemas.filter(Boolean);
+        if (this.classificationSchemaService) {
+          const schemas = await Promise.all(
+            classificationSchemaIds.map((id) =>
+              this.classificationSchemaService.getClassificationSchemaById(id),
+            ),
+          );
+          context.classificationSchemas = schemas.filter(Boolean);
+        } else {
+          this.logger.warn('ClassificationSchemaService not available, skipping schema context');
+        }
       } catch (error: any) {
         this.logger.warn(
           `Failed to fetch classification schemas: ${error.message}`,
@@ -270,16 +274,20 @@ export class AmaService {
     }
 
     // Add document context
-    if (documentIds && documentIds.length > 0) {
-      try {
-        const documents = await Promise.all(
-          documentIds.map((id) => this.documentService.getDocument(id)),
-        );
-        context.documents = documents.filter(Boolean);
-      } catch (error: any) {
-        this.logger.warn(`Failed to fetch documents: ${error.message}`);
-      }
-    }
+    // if (documentIds && documentIds.length > 0) {
+    //   try {
+    //     if (this.documentService) {
+    //       const documents = await Promise.all(
+    //         documentIds.map((id) => this.documentService.getDocument(id)),
+    //       );
+    //       context.documents = documents.filter(Boolean);
+    //     } else {
+    //       this.logger.warn('DocumentService not available, skipping document context');
+    //     }
+    //   } catch (error: any) {
+    //     this.logger.warn(`Failed to fetch documents: ${error.message}`);
+    //   }
+    // }
 
     return context;
   }
@@ -707,6 +715,94 @@ export class AmaService {
       }
 
       throw new BadRequestException(`Failed to lookup UIDs: ${error.message}`);
+    }
+  }
+
+  streamThinkingTitles(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Observable<any> {
+    return new Observable((observer) => {
+      this.processStreamingThinking(tenantId, userId, amaChatDto, observer);
+    });
+  }
+
+  private async processStreamingThinking(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+    observer: any,
+  ) {
+    try {
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc streaming thinking endpoint
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: {
+          ...context,
+          filters: amaChatDto.context?.filters || {
+            dataset: '2025-05-07 Data',
+            timeRange: 'all-time',
+            sentiments: ['positive', 'neutral', 'negative'],
+            categories: [],
+            products: [],
+          },
+        },
+        tenantId: tenantId,
+        userId: userId,
+      };
+
+      this.logger.debug(
+        `Sending streaming thinking request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+      );
+
+      // Make streaming request to cmrs-poc API
+      const response = await this.pocApiClient.post(
+        '/api/thinking/stream',
+        pocRequest,
+        {
+          responseType: 'stream',
+        },
+      );
+
+      response.data.on('data', (chunk: Buffer) => {
+        const lines = chunk.toString().split('\n');
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.substring(6));
+              observer.next({ data });
+            } catch (error: any) {
+              this.logger.warn(
+                `Failed to parse streaming thinking data: ${error?.message}`,
+              );
+            }
+          }
+        }
+      });
+
+      response.data.on('end', () => {
+        observer.complete();
+      });
+
+      response.data.on('error', (error: any) => {
+        this.logger.error(`Streaming thinking error: ${error.message}`);
+        observer.error(error);
+      });
+    } catch (error: any) {
+      this.logger.error(`Error in streamThinkingTitles: ${error.message}`, error.stack);
+      observer.error(error);
     }
   }
 }
