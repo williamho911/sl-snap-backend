@@ -19,19 +19,17 @@ export class AmaController {
   ): Promise<AmaResponseDto> {
     const tenantId = request.tenantId;
     const userId = request.user.id;
-    
+
     return this.amaService.askQuestion(tenantId, userId, askQuestionDto);
   }
 
   @Post('chatting')
-  async chat(
-    @Body() amaChatDto: AmaChatDto,
-  ): Promise<AmaResponseDto> {
+  async chat(@Body() amaChatDto: AmaChatDto): Promise<AmaResponseDto> {
     // const tenantId = request.tenantId;
     // const userId = request.user.id;
     const tenantId = 'ama-rrwe';
     const userId = '09292';
-    
+
     return this.amaService.chat(tenantId, userId, amaChatDto);
   }
 
@@ -42,8 +40,12 @@ export class AmaController {
   ): Promise<any> {
     const tenantId = request.tenantId || 'test-tenant';
     const userId = request.user?.id || 'test-user';
-    
-    return this.amaService.chatStreamlitCompatible(tenantId, userId, amaChatDto);
+
+    return this.amaService.chatStreamlitCompatible(
+      tenantId,
+      userId,
+      amaChatDto,
+    );
   }
 
   @Get('models')
@@ -65,12 +67,10 @@ export class AmaController {
   }
 
   @Sse('chat/stream')
-  chatStream(
-    @Body() amaChatDto: AmaChatDto,
-  ): Observable<any> {
+  chatStream(@Body() amaChatDto: AmaChatDto): Observable<any> {
     const tenantId = 'ama-rrwe';
     const userId = '09292';
-    
+
     return this.amaService.chatStream(tenantId, userId, amaChatDto);
   }
 
@@ -80,8 +80,8 @@ export class AmaController {
     @Req() request: any,
   ): Promise<any> {
     const tenantId = request.tenantId || 'test-tenant';
-    const userId = request.user?.id || 'test-user';
-    return this.amaService.getThinking(tenantId, userId, amaChatDto);
+    // const userId = request.user?.id || 'test-user';
+    return this.amaService.getThinking(tenantId, amaChatDto);
   }
 
   @Post('generate-summary')
@@ -89,15 +89,30 @@ export class AmaController {
   async generateSummary(
     @Body() body: { answersData: string; originalQuery: string; model: string },
   ): Promise<any> {
-    return this.amaService.generateSummary(body.answersData, body.originalQuery, body.model);
+    return this.amaService.generateSummary(
+      body.answersData,
+      body.originalQuery,
+      body.model,
+    );
   }
 
   @Post('generate-structured-text')
   @Roles(RoleName.Superuser, RoleName.Admin)
   async generateStructuredText(
-    @Body() body: { header: string; footer: string; answersData: string; model: string },
+    @Body()
+    body: {
+      header: string;
+      footer: string;
+      answersData: string;
+      model: string;
+    },
   ): Promise<any> {
-    return this.amaService.generateStructuredText(body.header, body.footer, body.answersData, body.model);
+    return this.amaService.generateStructuredText(
+      body.header,
+      body.footer,
+      body.answersData,
+      body.model,
+    );
   }
 
   @Post('enhanced-analysis')
@@ -107,9 +122,9 @@ export class AmaController {
     @Req() request: any,
   ): Promise<any> {
     const tenantId = request.tenantId || 'ama-rrwe';
-    const userId = request.user?.id || '09292';
-    
-    return this.amaService.enhancedAnalysis(tenantId, userId, amaChatDto);
+    // const userId = request.user?.id || '09292';
+
+    return this.amaService.enhancedAnalysis(tenantId, amaChatDto);
   }
 
   @Get('filtered-dataset/:datasetName')
@@ -125,5 +140,12 @@ export class AmaController {
     @Body() request: { dataset: string; filters?: any },
   ): Promise<any> {
     return this.amaService.getDatasetCharts(request.dataset, request.filters);
+  }
+
+  @Post('lookup-uids')
+  async lookupUIDs(
+    @Body() request: { uids: string[]; dataset: string },
+  ): Promise<any> {
+    return this.amaService.lookupUIDs(request.uids, request.dataset);
   }
 }

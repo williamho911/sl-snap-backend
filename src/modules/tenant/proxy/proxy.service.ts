@@ -306,7 +306,14 @@ export class ProxyService {
   }
 
   async createClassificationSchema(model: ClassificationSchemaCreateDto) {
-    const { abbreviation, name, definition, status = true, parentId, examples } = model;
+    const {
+      abbreviation,
+      name,
+      definition,
+      status = true,
+      parentId,
+      examples,
+    } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);
@@ -368,7 +375,16 @@ export class ProxyService {
   async updateClassificationSchema(
     model: ClassificationSchemaEditDto,
   ): Promise<ClassificationSchemaEntity> {
-    const { id, abbreviation, name, definition, status, parentId, sortOrder, examples } = model;
+    const {
+      id,
+      abbreviation,
+      name,
+      definition,
+      status,
+      parentId,
+      sortOrder,
+      examples,
+    } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);
@@ -500,7 +516,15 @@ export class ProxyService {
   async createChildClassificationSchema(
     model: ClassificationSchemaCreateChildDto,
   ) {
-    const { parentId, abbreviation, name, definition, status = true, sortOrder, examples } = model;
+    const {
+      parentId,
+      abbreviation,
+      name,
+      definition,
+      status = true,
+      sortOrder,
+      examples,
+    } = model;
 
     const tenantName = ContextProvider.getTenantNameSpace();
     const conn = await getTenantConnection(tenantName);

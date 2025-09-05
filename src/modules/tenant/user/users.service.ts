@@ -311,19 +311,22 @@ export class UsersService {
     });
 
     // Create demo user account to tenant
-    await Promise.all([...tenantSet].map(async (tenantSlug) => {
-      const tenantConn = await getTenantConnection(tenantSlug);
-      await tenantConn.transaction(async (entityManager) => {
-        const role = tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
-        const isEmailConfirmed = tenantSlug !== tenantCMRS;
-        await entityManager.save(User, {
-          ...user,
-          isEmailConfirmed,
-          role,
-          isInternal: true,
+    await Promise.all(
+      [...tenantSet].map(async (tenantSlug) => {
+        const tenantConn = await getTenantConnection(tenantSlug);
+        await tenantConn.transaction(async (entityManager) => {
+          const role =
+            tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
+          const isEmailConfirmed = tenantSlug !== tenantCMRS;
+          await entityManager.save(User, {
+            ...user,
+            isEmailConfirmed,
+            role,
+            isInternal: true,
+          });
         });
-      });
-    }));
+      }),
+    );
 
     const variables = {
       COMPANY_NAME: tenant.name,

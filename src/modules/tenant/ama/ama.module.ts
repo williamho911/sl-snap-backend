@@ -8,10 +8,10 @@ import { RedisModule } from '../../../redis/redis.module';
 
 @Module({
   imports: [
-    ClassificationSchemaModule, 
+    ClassificationSchemaModule,
     DocumentModule,
     SharedModule,
-    RedisModule
+    RedisModule,
   ],
   controllers: [AmaController],
   providers: [AmaService],
