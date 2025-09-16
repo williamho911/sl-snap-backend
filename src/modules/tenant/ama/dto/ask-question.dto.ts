@@ -9,7 +9,11 @@ import {
 import { Type } from 'class-transformer';
 
 export enum AmaModelProvider {
-  GEMINI = 'gemini-2.5-pro',
+  GEMINI_25_PRO = 'gemini-2.5-pro',
+  GEMINI_25_FLASH = 'gemini-2.5-flash',
+  GPT5 = 'gpt-5',
+  GPT5_MINI = 'gpt-5-mini',
+  GPT5_NANO = 'gpt-5-nano',
   OPENAI = 'o3-mini',
   GROQ_LLAMA = 'meta-llama/llama-4-scout-17b-16e-instruct',
   GROQ_DEEPSEEK = 'deepseek-r1-distill-qwen-32b',
@@ -27,7 +31,7 @@ export class AskQuestionDto {
 
   @IsOptional()
   @IsEnum(AmaModelProvider)
-  model?: AmaModelProvider = AmaModelProvider.GEMINI;
+  model?: AmaModelProvider = AmaModelProvider.GEMINI_25_PRO;
 
   @IsOptional()
   @IsEnum(AmaResponseFormat)

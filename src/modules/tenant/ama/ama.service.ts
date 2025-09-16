@@ -11,6 +11,8 @@ import { ClassificationSchemaService } from '../classification-schema/classifica
 // import { DocumentService } from '../document/document.service';
 import axios, { AxiosInstance } from 'axios';
 import { Observable } from 'rxjs';
+import * as http from 'http';
+import { URL } from 'url';
 
 @Injectable()
 export class AmaService {
@@ -26,7 +28,8 @@ export class AmaService {
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'AMA_POC_URL',
-      'http://localhost:8502',
+      'http://localhost:7000', // Use direct FastAPI server to avoid gateway timeout
+      // 'https://socialink-alpha.cmrs.oozou.network'
     );
     this.pocPassword = this.configService.get<string>(
       'AMA_POC_PASSWORD',
@@ -35,7 +38,7 @@ export class AmaService {
 
     this.pocApiClient = axios.create({
       baseURL: this.pocBaseUrl,
-      timeout: 120000000, // 2 minutes timeout for LLM processing
+      timeout: 920000000, // 2 minutes timeout for LLM processing
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.pocPassword}`,
@@ -194,7 +197,7 @@ export class AmaService {
         context: {
           ...context,
           filters: amaChatDto.context?.filters || {
-            dataset: '2025-05-07 Data',
+            dataset: amaChatDto.context?.filters?.dataset || '2025-03-24 Data', // Use available dataset
             categories: ['Customer Experience'],
             timeRange: 'all-time',
             sentiments: [],
@@ -209,6 +212,7 @@ export class AmaService {
       );
 
       // Make request to cmrs-poc API streamlit compatible endpoint
+      this.logger.log(`Making request to FastAPI server: ${this.pocBaseUrl}/api/chat-streamlit-compatible`);
       const response = await this.pocApiClient.post(
         '/api/chat-streamlit-compatible',
         pocRequest,
@@ -226,6 +230,12 @@ export class AmaService {
         `Error in chatStreamlitCompatible: ${error.message}`,
         error.stack,
       );
+
+      // Check for specific timeout errors
+      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+        this.logger.error('Request timed out - FastAPI server may be overloaded');
+        throw new BadRequestException('Request timed out. Please try again or use a smaller dataset.');
+      }
 
       if (error.response) {
         this.logger.error(
@@ -718,14 +728,149 @@ export class AmaService {
     }
   }
 
-  streamThinkingTitles(
+  async getDatasetFilters(datasetName: string): Promise<any> {
+    try {
+      const startTime = Date.now();
+
+      this.logger.debug(
+        `Fetching filter options for dataset: ${datasetName}`,
+      );
+
+      // Make request to cmrs-poc API
+      const response = await this.pocApiClient.get(
+        `/datasets/${encodeURIComponent(datasetName)}/filters`,
+      );
+
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(`Dataset filters request completed in ${processingTime}ms`);
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Error fetching dataset filters: ${error.message}`, error.stack);
+
+      if (error.response) {
+        throw new BadRequestException(
+          `POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`,
+        );
+      }
+
+      throw new BadRequestException(`Failed to fetch dataset filters: ${error.message}`);
+    }
+  }
+
+  // NEW SSE METHOD - REPLACES OLD OBSERVABLE METHOD
+  async streamThinkingTitles(
     tenantId: string,
     userId: string,
     amaChatDto: AmaChatDto,
-  ): Observable<any> {
-    return new Observable((observer) => {
-      this.processStreamingThinking(tenantId, userId, amaChatDto, observer);
-    });
+    response: any,
+  ) {
+    try {
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc streaming thinking endpoint
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: {
+          ...context,
+          filters: amaChatDto.context?.filters || {
+            dataset: '2025-05-07 Data',
+            timeRange: 'all-time',
+            sentiments: ['positive', 'neutral', 'negative'],
+            categories: [],
+            products: [],
+          },
+        },
+        tenantId: tenantId,
+        userId: userId,
+      };
+
+      this.logger.debug(
+        `Sending SSE streaming thinking request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+      );
+
+      console.log('🔄 NestJS: Making SSE request to FastAPI /api/thinking/stream using native HTTP');
+
+      // Use native Node.js HTTP client for proper SSE streaming
+      const url = new URL('/api/thinking/stream', this.pocBaseUrl);
+      const postData = JSON.stringify(pocRequest);
+      
+      const options = {
+        hostname: url.hostname,
+        port: url.port,
+        path: url.pathname,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(postData),
+          'Authorization': `Bearer ${this.pocPassword}`,
+          'Accept': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+        },
+      };
+
+      const req = http.request(options, (pocResponse) => {
+        console.log('🔄 NestJS: FastAPI response received, status:', pocResponse.statusCode);
+        console.log('🔄 NestJS: FastAPI response headers:', pocResponse.headers);
+
+        // Forward each chunk directly to the client with immediate flushing
+        pocResponse.on('data', (chunk: Buffer) => {
+          const chunkStr = chunk.toString();
+          console.log('🔄 NestJS: Received chunk from FastAPI:', chunkStr);
+          
+          // Forward the exact chunk from FastAPI to the client
+          response.write(chunk);
+          
+          // Force immediate flush to prevent buffering
+          if (response.flush && typeof response.flush === 'function') {
+            response.flush();
+          }
+        });
+
+        pocResponse.on('end', () => {
+          console.log('🔄 NestJS: FastAPI stream ended');
+          response.end();
+        });
+
+        pocResponse.on('error', (error: any) => {
+          console.log('🔄 NestJS: FastAPI response error:', error.message);
+          response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+          response.end();
+        });
+      });
+
+      req.on('error', (error: any) => {
+        console.log('🔄 NestJS: HTTP request error:', error.message);
+        this.logger.error(`SSE request error: ${error.message}`);
+        
+        // Handle socket hang up specifically
+        if (error.code === 'ECONNRESET' || error.message.includes('socket hang up')) {
+          console.log('🔄 NestJS: Socket hang up detected - connection lost with FastAPI');
+          response.write(`data: ${JSON.stringify({ type: 'error', content: 'Connection lost with AI service. Please try again.' })}\n\n`);
+        } else {
+          response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+        }
+        response.end();
+      });
+
+      // Send the POST data
+      req.write(postData);
+      req.end();
+
+    } catch (error: any) {
+      this.logger.error(`Error in streamThinkingTitlesSSE: ${error.message}`, error.stack);
+      response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+      response.end();
+    }
   }
 
   private async processStreamingThinking(

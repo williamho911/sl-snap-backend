@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata, Response } from '@nestjs/common';
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
@@ -86,13 +86,29 @@ export class AmaController {
 
   @SetMetadata('isPublic', true)
   @Post('thinking/stream')
-  streamThinkingTitles(
+  async streamThinkingTitles(
     @Body() amaChatDto: AmaChatDto,
-  ): Observable<any> {
+    @Res({ passthrough: false }) response: any,
+  ) {
+    console.log('🔄🔄🔄 NestJS Controller: NEW SSE METHOD CALLED!!! 🔄🔄🔄');
+    console.log('🔄 NestJS Controller: Request body:', JSON.stringify(amaChatDto));
+    
     // Use hardcoded values for development/testing like other endpoints
     const tenantId = 'test-tenant';
     const userId = 'test-user';
-    return this.amaService.streamThinkingTitles(tenantId, userId, amaChatDto);
+    
+    // Set proper SSE headers
+    response.setHeader('Content-Type', 'text/event-stream');
+    response.setHeader('Cache-Control', 'no-cache');
+    response.setHeader('Connection', 'keep-alive');
+    response.setHeader('Access-Control-Allow-Origin', '*');
+    response.setHeader('Access-Control-Allow-Headers', 'Cache-Control');
+    response.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
+    
+    console.log('🔄 NestJS Controller: Headers set, calling streamThinkingTitles service method');
+    
+    // Call the actual service method
+    return this.amaService.streamThinkingTitles(tenantId, userId, amaChatDto, response);
   }
 
   @Post('generate-summary')
@@ -158,5 +174,13 @@ export class AmaController {
     @Body() request: { uids: string[]; dataset: string },
   ): Promise<any> {
     return this.amaService.lookupUIDs(request.uids, request.dataset);
+  }
+
+  @SetMetadata('isPublic', true)
+  @Get('datasets/:datasetName/filters')
+  async getDatasetFilters(
+    @Param('datasetName') datasetName: string,
+  ): Promise<any> {
+    return this.amaService.getDatasetFilters(datasetName);
   }
 }
