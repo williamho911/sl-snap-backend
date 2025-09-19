@@ -97,4 +97,12 @@ export class AmaChatDto {
   @IsOptional()
   @IsObject()
   context?: Record<string, any>;
+
+  @IsOptional()
+  @IsString()
+  answerStyle?: string;
+
+  @IsOptional()
+  @IsString()
+  maxWorkersKey?: string;
 }

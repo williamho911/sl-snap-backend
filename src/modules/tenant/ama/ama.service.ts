@@ -252,6 +252,80 @@ export class AmaService {
     }
   }
 
+  async chatEnhanced(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for cmrs-poc enhanced endpoint
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+        context: context,
+        answerStyle: amaChatDto.answerStyle,
+        maxWorkersKey: amaChatDto.maxWorkersKey,
+        tenantId: tenantId,
+        userId: userId,
+      };
+
+      this.logger.debug(
+        `Sending enhanced chat request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+      );
+
+      // Make request to cmrs-poc API enhanced endpoint
+      this.logger.log(`Making request to FastAPI server: ${this.pocBaseUrl}/api/chat-enhanced`);
+      const response = await this.pocApiClient.post(
+        '/api/chat-enhanced',
+        pocRequest,
+      );
+
+      const processingTime = Date.now() - startTime;
+
+      this.logger.debug(
+        `Enhanced chat request completed in ${processingTime}ms`,
+      );
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(
+        `Error in chatEnhanced: ${error.message}`,
+        error.stack,
+      );
+
+      // Check for specific timeout errors
+      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+        this.logger.error('Enhanced chat request timed out - FastAPI server may be overloaded');
+        throw new BadRequestException('Request timed out. Please try again or use a smaller dataset.');
+      }
+
+      if (error.response) {
+        this.logger.error(
+          `POC API Error Response: ${JSON.stringify(error.response.data)}`,
+        );
+        throw new BadRequestException(
+          `POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`,
+        );
+      }
+
+      throw new BadRequestException(
+        `Failed to process enhanced chat: ${error.message}`,
+      );
+    }
+  }
+
   private async buildContext(
     tenantId: string,
     classificationSchemaIds?: string[],
@@ -948,6 +1022,199 @@ export class AmaService {
     } catch (error: any) {
       this.logger.error(`Error in streamThinkingTitles: ${error.message}`, error.stack);
       observer.error(error);
+    }
+  }
+
+  // NEW STREAMLIT-STYLE SERVICE METHODS
+  async chatStreamlitStyle(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+  ): Promise<any> {
+    try {
+      const startTime = Date.now();
+      this.logger.debug(`Starting Streamlit-style chat for tenant: ${tenantId}`);
+
+      // Gather context from classification schemas and documents
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare request for new cmrs-poc Streamlit-style endpoint
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI25PRO,
+        context: {
+          ...context,
+          filters: amaChatDto.context?.filters || {
+            dataset: '2025-05-07 Data',
+            timeRange: 'all-time',
+            sentiments: ['positive', 'neutral', 'negative'],
+            categories: [],
+            products: [],
+            brands: [],
+          },
+        },
+        includeThinking: true,
+        answerStyle: amaChatDto.context?.answerStyle || 'CMRS Guidelines',
+        maxWorkersKey: amaChatDto.context?.maxWorkersKey || 'Default x10',
+      };
+
+      this.logger.debug(
+        `Sending Streamlit-style request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+      );
+
+      // Make request to new cmrs-poc Streamlit-style API
+      const response = await this.pocApiClient.post(
+        '/api/chat-streamlit-style',
+        pocRequest,
+      );
+
+      const processingTime = Date.now() - startTime;
+      this.logger.debug(
+        `Streamlit-style chat completed in ${processingTime}ms`,
+      );
+
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(
+        `Error in chatStreamlitStyle: ${error.message}`,
+        error.stack,
+      );
+
+      if (error.response) {
+        throw new BadRequestException(
+          `POC API Error: ${error.response.status} - ${error.response.data?.error || error.message}`,
+        );
+      }
+
+      throw new BadRequestException(
+        `Failed to process Streamlit-style chat: ${error.message}`,
+      );
+    }
+  }
+
+  async chatStreamlitStyleStream(
+    tenantId: string,
+    userId: string,
+    amaChatDto: AmaChatDto,
+    response: any,
+  ): Promise<void> {
+    try {
+      this.logger.debug(`Starting Streamlit-style streaming for tenant: ${tenantId}`);
+
+      // Gather context
+      const context = await this.buildContext(
+        tenantId,
+        amaChatDto.classificationSchemaIds,
+        amaChatDto.documentIds,
+        amaChatDto.context,
+      );
+
+      // Prepare the request body
+      const pocRequest = {
+        question: amaChatDto.question,
+        history: amaChatDto.history || [],
+        model: amaChatDto.model || AmaModelProvider.GEMINI25PRO,
+        context: {
+          ...context,
+          filters: amaChatDto.context?.filters || {
+            dataset: '2025-05-07 Data',
+            timeRange: 'all-time',
+            sentiments: ['positive', 'neutral', 'negative'],
+            categories: [],
+            products: [],
+            brands: [],
+          },
+        },
+        includeThinking: true,
+        answerStyle: amaChatDto.context?.answerStyle || 'CMRS Guidelines',
+        maxWorkersKey: amaChatDto.context?.maxWorkersKey || 'Default x10',
+      };
+
+      const postData = JSON.stringify(pocRequest);
+
+      this.logger.debug(
+        `Sending Streamlit-style streaming request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+      );
+
+      // Create HTTP request to FastAPI server
+      const url = new URL('/api/chat-streamlit-style/stream', this.pocBaseUrl);
+      const options = {
+        hostname: url.hostname,
+        port: url.port || (url.protocol === 'https:' ? 443 : 80),
+        path: url.pathname,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(postData),
+          Authorization: `Bearer ${this.pocPassword}`,
+        },
+      };
+
+      console.log('🆕 NestJS: Making HTTP request to FastAPI Streamlit-style stream endpoint');
+
+      const req = http.request(options, (pocResponse) => {
+        console.log('🆕 NestJS: Connected to FastAPI stream, status:', pocResponse.statusCode);
+        
+        if (pocResponse.statusCode !== 200) {
+          console.log('🆕 NestJS: Non-200 status from FastAPI:', pocResponse.statusCode);
+          response.write(`data: ${JSON.stringify({ type: 'error', content: 'Server error' })}\n\n`);
+          response.end();
+          return;
+        }
+
+        // Forward chunks directly from FastAPI to client
+        pocResponse.on('data', (chunk: Buffer) => {
+          const chunkStr = chunk.toString();
+          console.log('🆕 NestJS: Received Streamlit-style chunk from FastAPI:', chunkStr);
+          
+          // Forward the exact chunk from FastAPI to the client
+          response.write(chunk);
+          
+          // Force immediate flush to prevent buffering
+          if (response.flush && typeof response.flush === 'function') {
+            response.flush();
+          }
+        });
+
+        pocResponse.on('end', () => {
+          console.log('🆕 NestJS: FastAPI Streamlit-style stream ended');
+          response.end();
+        });
+
+        pocResponse.on('error', (error: any) => {
+          console.log('🆕 NestJS: FastAPI Streamlit-style response error:', error.message);
+          response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+          response.end();
+        });
+      });
+
+      req.on('error', (error: any) => {
+        console.log('🆕 NestJS: Streamlit-style HTTP request error:', error.message);
+        this.logger.error(`Streamlit-style SSE request error: ${error.message}`);
+        
+        if (error.code === 'ECONNRESET' || error.message.includes('socket hang up')) {
+          console.log('🆕 NestJS: Socket hang up detected - connection lost with FastAPI');
+          response.write(`data: ${JSON.stringify({ type: 'error', content: 'Connection lost with AI service. Please try again.' })}\n\n`);
+        } else {
+          response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+        }
+        response.end();
+      });
+
+      // Send the POST data
+      req.write(postData);
+      req.end();
+
+    } catch (error: any) {
+      this.logger.error(`Error in chatStreamlitStyleStream: ${error.message}`, error.stack);
+      response.write(`data: ${JSON.stringify({ type: 'error', content: error.message })}\n\n`);
+      response.end();
     }
   }
 }
