@@ -78,7 +78,7 @@ export class AmaChatDto {
 
   @IsOptional()
   @IsEnum(AmaModelProvider)
-  model?: AmaModelProvider = AmaModelProvider.GEMINI;
+  model?: AmaModelProvider = AmaModelProvider.GEMINI_25_PRO;
 
   @IsOptional()
   @IsEnum(AmaResponseFormat)

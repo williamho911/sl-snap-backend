@@ -28,8 +28,8 @@ export class AmaService {
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'AMA_POC_URL',
-      'http://localhost:7000', // Use direct FastAPI server to avoid gateway timeout
-      // 'https://socialink-alpha.cmrs.oozou.network'
+      //'http://localhost:7000', // Use direct FastAPI server to avoid gateway timeout
+      'https://socialink-alpha.cmrs.oozou.network'
     );
     this.pocPassword = this.configService.get<string>(
       'AMA_POC_PASSWORD',
@@ -65,7 +65,7 @@ export class AmaService {
       // Prepare request for cmrs-poc
       const pocRequest = {
         question: askQuestionDto.question,
-        model: askQuestionDto.model || AmaModelProvider.GEMINI,
+        model: askQuestionDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: askQuestionDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
         tenantId: tenantId,
@@ -133,7 +133,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
         tenantId: tenantId,
@@ -192,7 +192,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: {
           ...context,
@@ -272,7 +272,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
         answerStyle: amaChatDto.answerStyle,
@@ -337,6 +337,7 @@ export class AmaService {
       ...additionalContext,
     };
 
+    this.logger.warn(`${documentIds}`)
     // Add classification schema context
     if (classificationSchemaIds && classificationSchemaIds.length > 0) {
       try {
@@ -419,7 +420,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
         tenantId: tenantId,
@@ -507,7 +508,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
       };
@@ -653,7 +654,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: context,
       };
@@ -852,7 +853,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
         context: {
           ...context,
@@ -947,83 +948,83 @@ export class AmaService {
     }
   }
 
-  private async processStreamingThinking(
-    tenantId: string,
-    userId: string,
-    amaChatDto: AmaChatDto,
-    observer: any,
-  ) {
-    try {
-      // Gather context from classification schemas and documents
-      const context = await this.buildContext(
-        tenantId,
-        amaChatDto.classificationSchemaIds,
-        amaChatDto.documentIds,
-        amaChatDto.context,
-      );
+  // private async processStreamingThinking(
+  //   tenantId: string,
+  //   userId: string,
+  //   amaChatDto: AmaChatDto,
+  //   observer: any,
+  // ) {
+  //   try {
+  //     // Gather context from classification schemas and documents
+  //     const context = await this.buildContext(
+  //       tenantId,
+  //       amaChatDto.classificationSchemaIds,
+  //       amaChatDto.documentIds,
+  //       amaChatDto.context,
+  //     );
 
-      // Prepare request for cmrs-poc streaming thinking endpoint
-      const pocRequest = {
-        question: amaChatDto.question,
-        history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI,
-        responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
-        context: {
-          ...context,
-          filters: amaChatDto.context?.filters || {
-            dataset: '2025-05-07 Data',
-            timeRange: 'all-time',
-            sentiments: ['positive', 'neutral', 'negative'],
-            categories: [],
-            products: [],
-          },
-        },
-        tenantId: tenantId,
-        userId: userId,
-      };
+  //     // Prepare request for cmrs-poc streaming thinking endpoint
+  //     const pocRequest = {
+  //       question: amaChatDto.question,
+  //       history: amaChatDto.history || [],
+  //       model: amaChatDto.model || AmaModelProvider.GEMINI,
+  //       responseFormat: amaChatDto.responseFormat || AmaResponseFormat.JSON,
+  //       context: {
+  //         ...context,
+  //         filters: amaChatDto.context?.filters || {
+  //           dataset: '2025-05-07 Data',
+  //           timeRange: 'all-time',
+  //           sentiments: ['positive', 'neutral', 'negative'],
+  //           categories: [],
+  //           products: [],
+  //         },
+  //       },
+  //       tenantId: tenantId,
+  //       userId: userId,
+  //     };
 
-      this.logger.debug(
-        `Sending streaming thinking request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
-      );
+  //     this.logger.debug(
+  //       `Sending streaming thinking request to cmrs-poc: ${JSON.stringify(pocRequest)}`,
+  //     );
 
-      // Make streaming request to cmrs-poc API
-      const response = await this.pocApiClient.post(
-        '/api/thinking/stream',
-        pocRequest,
-        {
-          responseType: 'stream',
-        },
-      );
+  //     // Make streaming request to cmrs-poc API
+  //     const response = await this.pocApiClient.post(
+  //       '/api/thinking/stream',
+  //       pocRequest,
+  //       {
+  //         responseType: 'stream',
+  //       },
+  //     );
 
-      response.data.on('data', (chunk: Buffer) => {
-        const lines = chunk.toString().split('\n');
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.substring(6));
-              observer.next({ data });
-            } catch (error: any) {
-              this.logger.warn(
-                `Failed to parse streaming thinking data: ${error?.message}`,
-              );
-            }
-          }
-        }
-      });
+  //     response.data.on('data', (chunk: Buffer) => {
+  //       const lines = chunk.toString().split('\n');
+  //       for (const line of lines) {
+  //         if (line.startsWith('data: ')) {
+  //           try {
+  //             const data = JSON.parse(line.substring(6));
+  //             observer.next({ data });
+  //           } catch (error: any) {
+  //             this.logger.warn(
+  //               `Failed to parse streaming thinking data: ${error?.message}`,
+  //             );
+  //           }
+  //         }
+  //       }
+  //     });
 
-      response.data.on('end', () => {
-        observer.complete();
-      });
+  //     response.data.on('end', () => {
+  //       observer.complete();
+  //     });
 
-      response.data.on('error', (error: any) => {
-        this.logger.error(`Streaming thinking error: ${error.message}`);
-        observer.error(error);
-      });
-    } catch (error: any) {
-      this.logger.error(`Error in streamThinkingTitles: ${error.message}`, error.stack);
-      observer.error(error);
-    }
-  }
+  //     response.data.on('error', (error: any) => {
+  //       this.logger.error(`Streaming thinking error: ${error.message}`);
+  //       observer.error(error);
+  //     });
+  //   } catch (error: any) {
+  //     this.logger.error(`Error in streamThinkingTitles: ${error.message}`, error.stack);
+  //     observer.error(error);
+  //   }
+  // }
 
   // NEW STREAMLIT-STYLE SERVICE METHODS
   async chatStreamlitStyle(
@@ -1035,6 +1036,7 @@ export class AmaService {
       const startTime = Date.now();
       this.logger.debug(`Starting Streamlit-style chat for tenant: ${tenantId}`);
 
+      this.logger.warn(`${userId}`)
       // Gather context from classification schemas and documents
       const context = await this.buildContext(
         tenantId,
@@ -1047,7 +1049,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI25PRO,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         context: {
           ...context,
           filters: amaChatDto.context?.filters || {
@@ -1105,7 +1107,7 @@ export class AmaService {
     response: any,
   ): Promise<void> {
     try {
-      this.logger.debug(`Starting Streamlit-style streaming for tenant: ${tenantId}`);
+      this.logger.debug(`Starting Streamlit-style streaming for tenant: ${tenantId} ${userId}`);
 
       // Gather context
       const context = await this.buildContext(
@@ -1119,7 +1121,7 @@ export class AmaService {
       const pocRequest = {
         question: amaChatDto.question,
         history: amaChatDto.history || [],
-        model: amaChatDto.model || AmaModelProvider.GEMINI25PRO,
+        model: amaChatDto.model || AmaModelProvider.GEMINI_25_PRO,
         context: {
           ...context,
           filters: amaChatDto.context?.filters || {

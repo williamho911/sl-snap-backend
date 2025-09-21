@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata, Response } from '@nestjs/common';
+import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata } from '@nestjs/common';
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
