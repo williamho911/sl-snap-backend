@@ -38,6 +38,7 @@ async function createSuperUser() {
   const newUser = _userRepo.create({
     email: `stephen+cmrs@oozou.com`,
     role: RoleName.Superuser,
+    isEmailConfirmed: true,
   });
   await newUser.setPassword(`Abc12345!`);
 
