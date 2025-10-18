@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
@@ -18,7 +18,18 @@ export class TenantsService {
     private readonly subscriptionRepository: Repository<Subscription>,
     private readonly dataSource: DataSource,
     private readonly proxyService: ProxyService,
-  ) {}
+  ) { }
+
+  async getTenant(tenantId: string) {
+    const tenant = await this.tenantsRepository.findOne({
+      where: { slug: ContextProvider.getTenantNameSpace() },
+    });
+    if (tenant) {
+      return tenant
+    }
+
+    throw new NotFoundException(`Tenant: ${tenantId} not found`)
+  }
 
   async create(createTenantDto: CreateTenantDto) {
     await this.dataSource.transaction(async (entityManager) => {
@@ -48,6 +59,9 @@ export class TenantsService {
           startDate.setMonth(startDate.getMonth() + duration),
         );
         createSubscription.subscriptionPlanId = createTenantDto.plan;
+
+        // Assign ama quota
+        createSubscription.amaQuota = subscriptionPlan.amaQuota;
         await entityManager.save(Subscription, createSubscription);
       }
 
@@ -76,6 +90,16 @@ export class TenantsService {
     const tenant = await this.tenantsRepository.findOne({ where: { id } });
     if (tenant && tenant.slug !== 'cmrs')
       await this.tenantsRepository.softDelete({ id });
+  }
+
+  async getTenantQuota(tenantId: string) {
+    const tenant = await this.getTenant(tenantId)
+    return this.proxyService.getTenantQuota(tenant.id)
+  }
+
+  async updateTenantQuota(tenantId: string) {
+    const tenant = await this.getTenant(tenantId)
+    return this.proxyService.updateTenantQuota(tenant.id)
   }
 
   async subscriptionExpiry() {

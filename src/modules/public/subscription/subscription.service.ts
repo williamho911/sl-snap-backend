@@ -28,6 +28,7 @@ export class SubscriptionPlanService {
     subscriptionPlan.duration = payload.duration;
     subscriptionPlan.maxUsers = payload.maxUsers;
     subscriptionPlan.maxUserAdmins = payload.maxUserAdmins;
+    subscriptionPlan.amaQuota = payload.amaQuota;
     subscriptionPlan.modules = await this.moduleRepository.find({
       where: {
         identifier: In(payload.modules),
@@ -52,6 +53,7 @@ export class SubscriptionPlanService {
         duration: item.duration,
         maxUsers: item.maxUsers,
         maxAdmins: item.maxUserAdmins,
+        amaQuota: item.amaQuota
       };
     });
   }

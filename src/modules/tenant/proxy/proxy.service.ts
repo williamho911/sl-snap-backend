@@ -21,7 +21,7 @@ import { ClassificationLabelEditDto } from '../classification-schema/dto/Classif
 
 @Injectable()
 export class ProxyService {
-  constructor() {}
+  constructor() { }
 
   async getAllTenants() {
     const conn = await getPublicConnection();
@@ -93,6 +93,43 @@ export class ProxyService {
     return updatedField;
   }
 
+  async updateTenantQuota(tenantId: string) {
+    const conn = await getPublicConnection();
+    const _tenantRepo = conn.getRepository(Tenant);
+    const _subscriptionRepo = conn.getRepository(Subscription)
+
+    const tenantWithSubscriptions = await _tenantRepo
+    .createQueryBuilder('tenant')
+    .leftJoinAndSelect(
+      'tenant.subscriptions',
+      'subscription',
+      'subscription.isActive = true',
+    )
+    .andWhere('tenant.id = :tenantId', { tenantId })
+    .getOne();
+
+    await _subscriptionRepo.decrement({ id: tenantWithSubscriptions?.subscriptions[0]?.id }, "amaQuota", 1);
+    const remainingQuota = tenantWithSubscriptions?.subscriptions[0]?.amaQuota || 0;
+    return { amaQuota: remainingQuota - 1 }
+  }
+
+  async getTenantQuota(tenantId: string) {
+    const conn = await getPublicConnection();
+    const _tenantRepo = conn.getRepository(Tenant);
+
+    const tenantSubscription = await _tenantRepo
+      .createQueryBuilder('tenant')
+      .leftJoinAndSelect(
+        'tenant.subscriptions',
+        'subscription',
+        'subscription.isActive = true',
+      )
+      .andWhere('tenant.id = :tenantId', { tenantId })
+      .getOne();
+
+    return { amaQuota: tenantSubscription?.subscriptions[0]?.amaQuota }
+  }
+
   async getTenantsWithSubscription(skip: number, take: number): Promise<any[]> {
     const conn = await getPublicConnection();
     const tenantRepository = conn.getRepository(Tenant);
@@ -144,6 +181,8 @@ export class ProxyService {
           name: tenant.name,
           slug: tenant.slug,
           status: tenant.isActive ? getStatus(tenant.subscriptions) : 'Stopped',
+          remainingAmaQuota: tenant.subscriptions.length > 0 ? tenant.subscriptions[0]?.amaQuota : 0,
+          allocatedAmaQuota: tenant.subscriptions.length > 0 ? tenant.subscriptions[0]?.subscriptionPlan?.amaQuota : 0,
           plan:
             tenant.subscriptions.length > 0
               ? tenant.subscriptions[0]?.subscriptionPlan

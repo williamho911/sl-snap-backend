@@ -32,6 +32,18 @@ export class TenantsController {
     return this.tenantsService.findAll({ skip, take });
   }
 
+  @Get(':tenantId/quota')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  getTenantQuota(@Param('tenantId') tenantId: string) {
+    return this.tenantsService.getTenantQuota(tenantId);
+  }
+
+  @Patch(':tenantId/quota')
+  // @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  updateTenantQuota(@Param('tenantId') tenantId: string) {
+    return this.tenantsService.updateTenantQuota(tenantId);
+  }
+
   @Delete(':id')
   @Roles(RoleName.Superuser)
   deleteTenant(@Param('id') id: string) {

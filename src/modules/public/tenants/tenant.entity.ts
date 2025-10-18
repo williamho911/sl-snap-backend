@@ -9,6 +9,7 @@ interface ISubscriptionPlan {
   maxUsers: number;
   duration: number;
   price: number;
+  amaQuota: number;
   modules: IModule[];
 }
 
@@ -32,6 +33,7 @@ interface ISubscription {
   tenantId: string;
   tenant: ITenant;
   notes: string;
+  amaQuota: number;
 }
 
 interface ITenant {
@@ -109,4 +111,7 @@ export class Subscription extends Base {
 
   @Column({ type: 'varchar', length: 300, nullable: true })
   notes: string;
+
+  @Column({ default: 0 })
+  amaQuota!: number;
 }

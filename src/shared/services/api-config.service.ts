@@ -153,8 +153,8 @@ export class ApiConfigService {
     return {
       jwtSecret: this.getString('JWT_SECRET'),
       jwtRefreshSecret: this.getString('JWT_REFRESH_SECRET'),
-      jwtAbsoluteExpirationTime: this.getNumber('JWT_ABSOLUTE_EXPIRATION_TIME'),
-      jwtRefreshExpirationTime: this.getNumber('JWT_REFRESH_EXPIRATION_TIME'),
+      jwtAbsoluteExpirationTime: this.getString('JWT_ABSOLUTE_EXPIRATION_TIME'),
+      jwtRefreshExpirationTime: this.getString('JWT_REFRESH_EXPIRATION_TIME'),
     };
   }
 

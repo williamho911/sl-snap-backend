@@ -25,6 +25,11 @@ export class CreatePlanDto {
   @ApiProperty()
   maxUserAdmins!: number;
 
+  @IsInt()
+  @Type(() => Number)
+  @ApiProperty()
+  amaQuota!: number;
+
   @IsArray()
   @ApiProperty()
   modules: string[];

@@ -28,8 +28,7 @@ export class AmaService {
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'AMA_POC_URL',
-      //'http://localhost:7000', // Use direct FastAPI server to avoid gateway timeout
-      'https://socialink-alpha.cmrs.oozou.network'
+      'http://localhost:80', // Use direct FastAPI server to avoid gateway timeout
     );
     this.pocPassword = this.configService.get<string>(
       'AMA_POC_PASSWORD',
@@ -721,6 +720,8 @@ export class AmaService {
           sentiments: [],
           categories: [],
           products: [],
+          brands: [],
+          datasets: [],
           responseFormat: 'json',
           maxSpamScore: null,
         },
