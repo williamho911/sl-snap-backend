@@ -48,7 +48,6 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.685.0",
-    "axios": "^1.6.0",
     "@aws-sdk/client-ses": "^3.758.0",
     "@liaoliaots/nestjs-redis": "9.0.5",
     "@nestjs/bull": "10.2.1",
@@ -64,6 +63,7 @@
     "@nestjs/terminus": "^10.2.3",
     "@nestjs/throttler": "^6.2.1",
     "@nestjs/typeorm": "^10.0.2",
+    "axios": "^1.6.0",
     "bcrypt": "^5.1.1",
     "bull": "^4.16.5",
     "cache-manager-redis-store": "^3.0.1",
@@ -188,5 +188,5 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
   },
-  "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610"
+  "packageManager": "yarn@4.4.0"
 }
