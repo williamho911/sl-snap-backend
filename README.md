@@ -1,17 +1,26 @@
 # CMRS AMA API
 
 ## Getting started
+We use branch `dev` as a development branch.
+Please switch to `dev` branch before installation.
 
 ```bash
+# 0. Setup tech stack
+docker compose up -d
 
-# 1. Enter your newly-cloned folder.
-cd cmrs-backend
-
-# 3. Create Environment variables file.
+# 1. Create Environment variables file.
 cp .env.example .env
 
-# 3. Install dependencies. (Make sure yarn is installed: https://yarnpkg.com/lang/en/docs/install)
+# 2. Install dependencies. We use yarn v4.4.0.
+yarn set version 4.4.0
 yarn
+
+# 4. Run database migration
+yarn migration:run:public
+yarn migration:run:tenant
+
+# 5. Seed database
+yarn task:seed
 ```
 
 ## Setup
@@ -22,11 +31,12 @@ yarn
 ### Scripts
 
 ```bash
-# 4. Run development server and open http://localhost:3000
+# 5. Run development server and open http://localhost:3000
 yarn start:dev
-
-# 5. Read the documentation linked below for "Setup and development".
 ```
+
+### Swagger Documentation
+Swagger docs are located in `/documentation`
 
 ### Build
 
