@@ -66,10 +66,16 @@ export class MailerService {
       },
     };
 
+    if (this.configService.isDevelopment) {
+      this.logger.log(`===email param===`)
+      this.logger.log(params)
+      return
+    }
+
     const command = new SendEmailCommand(params);
     const result = await this.sesClient.send(command);
 
     this.logger.log(`Email sent successfully: ${result.MessageId}`);
-    return true;
+    return;
   }
 }
