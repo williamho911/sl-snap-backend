@@ -23,7 +23,7 @@ env:
 
 jobs:
   commit-info:
-    runs-on: oozou-eks-runner
+    runs-on: ubuntu-latest
     outputs:
       commit-hash: ${{ steps.commit-hash.outputs.result }}
       commit-date: ${{ steps.commit-date.outputs.result }}
@@ -58,7 +58,7 @@ jobs:
 
   build_app_dev:
     name: Build and deploy app
-    runs-on: oozou-eks-runner
+    runs-on: ubuntu-latest
     # See more: https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services
     permissions:
       id-token: write
@@ -131,7 +131,7 @@ jobs:
           cache-to: type=inline
 
   db_migration:
-    runs-on: oozou-eks-runner
+    runs-on: ubuntu-latest
     needs:
       - build_app_dev
     environment:
@@ -189,7 +189,7 @@ jobs:
 
 
   deploy_api_dev:
-    runs-on: oozou-eks-runner
+    runs-on: ubuntu-latest
     needs:
       - db_migration
     environment:

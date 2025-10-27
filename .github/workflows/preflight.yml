@@ -32,7 +32,7 @@
         
     remove_label_if_exists_dev:
       if: ${{ (contains(github.event.pull_request.labels.*.name, 'trigger-deploy-to-dev')) }}
-      runs-on: oozou-eks-runner
+      runs-on: ubuntu-latest
       steps:
         - uses: actions-ecosystem/action-remove-labels@v1
           with:
