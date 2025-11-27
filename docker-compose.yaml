@@ -13,14 +13,12 @@ services:
     image: postgres:15-alpine
     restart: always
     environment:
-      - POSTGRES_DB=development
-      - POSTGRES_USER=central
-      - POSTGRES_PASSWORD=central
+      - POSTGRES_PASSWORD=postgres
     container_name: postgres
     volumes:
       - ./pgdata:/var/lib/postgresql/data
     ports:
-      - '5437:5432'
+      - '5430:5432'
 
   pgadmin:
     image: dpage/pgadmin4
