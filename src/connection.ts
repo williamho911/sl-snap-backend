@@ -10,6 +10,15 @@ const __dirname = dirname(__filename);
 
 dotenv.config();
 
+// Control DB SSL from environment so local (docker) Postgres without SSL doesn't
+// cause the client to attempt SSL and blow up with "The server does not support
+// SSL connections". Set DATABASE_SSL_ENABLED=true in production if DB requires TLS.
+const useDbSsl =
+  (process.env.DATABASE_SSL_ENABLED || 'false').toLowerCase() === 'true';
+const dbRejectUnauthorized =
+  (process.env.DATABASE_REJECT_UNAUTHORIZED || 'false').toLowerCase() ===
+  'true';
+
 export const loggingLevel = (): LoggerOptions => {
   const trimmed = process.env.DB_LOG_LEVEL?.trim();
 
@@ -61,11 +70,13 @@ export const connectionConfig: DataSourceOptions = {
   entities: [join(__dirname, 'modules', 'public', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
   synchronize: false,
-  extra: {
-    ssl: {
-      rejectUnauthorized: false,
-    }
-  }
+  extra: useDbSsl
+    ? {
+        ssl: {
+          rejectUnauthorized: dbRejectUnauthorized,
+        },
+      }
+    : undefined,
 };
 
 export const tenantConnectionConfig: DataSourceOptions = {
@@ -81,11 +92,13 @@ export const tenantConnectionConfig: DataSourceOptions = {
   entities: [join(__dirname, 'modules', 'tenant', '**', '*.entity.{ts,js}')],
   poolSize: poolSize(),
   synchronize: false,
-  extra: {
-    ssl: {
-          rejectUnauthorized: false,
-        }
-  }
+  extra: useDbSsl
+    ? {
+        ssl: {
+          rejectUnauthorized: dbRejectUnauthorized,
+        },
+      }
+    : undefined,
 };
 
 export default connectionConfig;
