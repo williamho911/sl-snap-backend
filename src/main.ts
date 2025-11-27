@@ -37,14 +37,14 @@ export async function bootstrap(): Promise<NestExpressApplication> {
   );
 
   app.enableCors({
-    origin: process.env.NODE_ENV === 'development'
-  })
+    origin: process.env.NODE_ENV === 'development',
+  });
   app.enable('trust proxy'); // only if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
-  
+
   // Configure body parser limits to handle larger payloads
   app.use(json({ limit: '50mb' }));
   app.use(urlencoded({ limit: '50mb', extended: true }));
-  
+
   app.use(helmet());
   app.use(compression());
   app.use(morgan('combined'));

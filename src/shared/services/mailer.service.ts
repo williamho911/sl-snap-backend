@@ -67,9 +67,9 @@ export class MailerService {
     };
 
     if (this.configService.isDevelopment) {
-      this.logger.log(`===email param===`)
-      this.logger.log(params)
-      return
+      this.logger.log(`===email param===`);
+      this.logger.log(params);
+      return;
     }
 
     const command = new SendEmailCommand(params);
