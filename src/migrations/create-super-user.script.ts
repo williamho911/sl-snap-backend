@@ -12,6 +12,17 @@ async function createSuperUser() {
   const schemaName = `cmrs`;
 
   const tenantedConnection = await getTenantConnection(schemaName);
+
+  // Ensure the tenant schema exists before running migrations. Without this,
+  // TypeORM will fail when trying to create the migrations table inside the
+  // tenant schema ("schema <name> does not exist"). The setup script already
+  // creates schemas for registered tenants; this script may be used standalone
+  // so create schema if it doesn't exist.
+  const tenantSchemaName = `tenant_${schemaName}`;
+  await tenantedConnection.query(
+    `CREATE SCHEMA IF NOT EXISTS "${tenantSchemaName}"`,
+  );
+
   await tenantedConnection.runMigrations();
   const _userRepo = tenantedConnection.getRepository(User);
   const existingUser = await _userRepo.findOne({

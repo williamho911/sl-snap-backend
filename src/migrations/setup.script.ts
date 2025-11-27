@@ -15,6 +15,13 @@ async function setup() {
   );
   for (const tenant of tenants) {
     const connection = await getTenantConnection(tenant.slug);
+
+    // Make sure the tenant schema exists before attempting to run migrations.
+    // If tenant rows are present in public.tenants but the physical schema hasn't
+    // been created yet, runMigrations would fail with `schema "tenant_..." does not exist`.
+    const tenantSchemaName = `tenant_${tenant.slug}`;
+    await connection.query(`CREATE SCHEMA IF NOT EXISTS "${tenantSchemaName}"`);
+
     await connection.runMigrations();
   }
 
