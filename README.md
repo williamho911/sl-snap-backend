@@ -14,57 +14,29 @@ Note: the project uses a `dev` development branch as the main development target
 
 1. Copy the example environment file and edit values where needed:
 
-```fish
+```sh
 cp .env.example .env
 ```
 
 2. Start local services (Postgres, pgAdmin, MinIO if you use object storage):
 
-```fish
-docker compose up -d postgres pgadmin minio
+```sh
+docker compose up -d
 ```
 
-3. Apply public migrations (this creates the `public` schema and `public.tenants`):
+3. Apply public migrations and fully initialize a fresh local DB
 
-```fish
-yarn migration:run:public
-```
-
-4. (Optional) Run central tenant migrations explicitly (applies tenant migrations for `tenant_cmrs`):
-
-```fish
-yarn migration:run:auto
-```
-
-5. Initialize tenants (creates tenant schemas and runs tenant migrations for every tenant found in `public.tenants`):
-
-```fish
+```sh
+# runs public migrations, seeds public-level data, creates the central tenant (cmrs),
+# boots the tenant schema, creates the tenant superuser and runs tenant migrations
 yarn setup:init
 ```
-
-6. Seed public data (subscription plans and other global seed data):
-
-```fish
-yarn task:seed
-```
-
-7. Create a tenant superuser (defaults to the central tenant `tenant_cmrs` — runs tenant migrations if the tenant schema is missing):
-
-```fish
-yarn superuser:init
-```
-
-## Notes about the order and `migration:run:auto`
-
-- `yarn migration:run:public` should be run first on a fresh DB — it creates core public tables (including `public.tenants`).
-- `yarn migration:run:auto` runs tenant migrations for `tenant_cmrs`. It is now safe to run it even on a fresh DB because the migration runner creates the tenant schema before applying migrations; however we still recommend running public migrations first so `public.tenants` exists.
-- `yarn setup:init` is the convenient multi-tenant initializer: it ensures `tenant_cmrs` exists, reads `public.tenants` and runs tenant migrations for every tenant (useful for fully initializing or after restoring from backup).
 
 ## Development
 
 Run the app locally in development mode (hot reload):
 
-```fish
+```sh
 yarn
 yarn start:dev
 ```
@@ -77,7 +49,6 @@ http://localhost:3000/documentation
 
 - `yarn migration:run:public` — apply migrations in `src/migrations/public` (public schema).
 - `yarn migration:run:auto` — run tenant migrations for the default tenant schema `tenant_cmrs` (useful when you want the central tenant schema ready right away).
-- `yarn setup:init` — initializes tenants from `public.tenants`, creates tenant schemas and runs tenant migrations for each tenant record.
 
 ## Seeding
 
@@ -98,7 +69,7 @@ This repo includes a `docker-compose.yaml` file that brings up Postgres and pgAd
 
 Build a production bundle and run:
 
-```fish
+```sh
 yarn build:prod
 yarn start:prod
 ```

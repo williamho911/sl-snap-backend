@@ -30,6 +30,7 @@
     "schema:drop": "yarn run typeorm schema:drop",
     "watch:dev": "nest start --watch ./src/main.ts",
     "setup:init": "node --loader ts-node/esm src/migrations/setup.script.ts",
+    "tenant:create": "node --loader ts-node/esm src/migrations/create-tenant.script.ts",
     "superuser:init": "node --loader ts-node/esm src/migrations/create-super-user.script.ts",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
