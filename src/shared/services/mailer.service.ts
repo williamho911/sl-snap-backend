@@ -67,7 +67,7 @@ export class MailerService {
     };
 
     if (this.configService.isDevelopment) {
-      this.logger.log(`===email param===`);
+      this.logger.log('Development mode - email not sent. Email params:');
       this.logger.log(params);
       return;
     }

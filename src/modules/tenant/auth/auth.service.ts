@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { SignInDto } from './dto/sign-in.dto';
@@ -30,6 +30,7 @@ import { tenantCMRS } from '../../../common/constants';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   constructor(
     private readonly configService: ApiConfigService,
     private readonly usersService: UsersService,
@@ -61,7 +62,14 @@ export class AuthService {
     }
 
     const userOTP = await this.usersService.createOTP(user);
-    // send OTP email to user.
+
+    // Log the generated OTP in development so devs can inspect it locally
+    if (this.configService.isDevelopment) {
+      this.logger.debug(
+        `Generated OTP for ${email} — code: ${userOTP.code}, ref: ${userOTP.id}`,
+      );
+    }
+
     const variables = {
       OTP_CODE: userOTP.code,
       COMPANY_NAME: tenant.name,
