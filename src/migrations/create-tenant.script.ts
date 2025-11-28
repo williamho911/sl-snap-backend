@@ -4,6 +4,7 @@ import { AppModule } from '../app.module';
 import { TenantsService } from '../modules/public/tenants/tenants.service';
 import { CreateTenantDto } from '../modules/public/tenants/dto/create-tenant.dto';
 import * as process from 'process';
+import * as dotenv from 'dotenv';
 
 // Simple script to create the central tenant row (slug 'cmrs'), create the tenant schema
 // and run tenant migrations. This mirrors the repository's other migration scripts and
@@ -14,7 +15,9 @@ createTenant().catch((err) => {
 });
 
 async function createTenant() {
-  const name = `cmrs`;
+  // read central tenant name from env for flexibility (backwards compatible default)
+  dotenv.config();
+  const name = process.env.DEFAULT_TENANT || 'cmrs';
   const slug = name.replace(/ /g, '_').toLowerCase();
 
   // Bootstrap a Nest application context so we can use TenantsService

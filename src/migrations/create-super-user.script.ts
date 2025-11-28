@@ -1,4 +1,5 @@
 import { getTenantConnection } from '../modules/tenancy/tenancy.utils';
+import * as dotenv from 'dotenv';
 import * as process from 'process';
 import { RoleName } from '../modules/tenant/user/users.constant';
 import { User } from '../modules/tenant/user/entities/user-otp.entity';
@@ -9,14 +10,18 @@ createSuperUser().catch((err) => {
 });
 
 async function createSuperUser() {
-  const schemaName = `cmrs`;
+  // load environment variables from .env (if present)
+  dotenv.config();
+
+  // Allow customizing tenant / email / password via env vars for local/dev convenience
+  const schemaName = process.env.DEFAULT_TENANT || 'cmrs';
+  const email = process.env.SUPERUSER_EMAIL || `stephen+cmrs@oozou.com`;
+  const password = process.env.SUPERUSER_PASSWORD || `Abc12345!`;
 
   const tenantedConnection = await getTenantConnection(schemaName);
   await tenantedConnection.runMigrations();
   const _userRepo = tenantedConnection.getRepository(User);
-  const existingUser = await _userRepo.findOne({
-    where: { email: `stephen+cmrs@oozou.com` },
-  });
+  const existingUser = await _userRepo.findOne({ where: { email } });
 
   if (existingUser) {
     console.warn(`\nUser "${existingUser.email}" already exists.`);
@@ -25,11 +30,11 @@ async function createSuperUser() {
   }
 
   const newUser = _userRepo.create({
-    email: `stephen+cmrs@oozou.com`,
+    email,
     role: RoleName.Superuser,
     isEmailConfirmed: true,
   });
-  await newUser.setPassword(`Abc12345!`);
+  await newUser.setPassword(password);
 
   const user = await _userRepo.save(newUser);
 
