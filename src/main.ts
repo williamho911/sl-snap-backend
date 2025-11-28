@@ -31,7 +31,9 @@ export async function bootstrap(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
     new ExpressAdapter(),
-    {},
+    {
+      cors: true,
+    },
   );
 
   app.enable('trust proxy'); // only if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
@@ -70,12 +72,6 @@ export async function bootstrap(): Promise<NestExpressApplication> {
   );
 
   const configService = app.select(SharedModule).get(ApiConfigService);
-
-  // Enable CORS in production with specific origin
-  if (configService.isProduction) {
-    const allowOrigin = process.env.APP_URL || true;
-    app.enableCors({ origin: allowOrigin });
-  }
 
   if (configService.documentationEnabled) {
     setupSwagger(app);
