@@ -16,11 +16,16 @@ async function runTenantedMigrations() {
       ...tenantConnectionConfig,
       schema: defaultSchema,
     } as DataSourceOptions);
+
     await tenantDataSource.initialize();
     await tenantDataSource.runMigrations();
     await tenantDataSource.destroy();
   } catch (error) {
-    console.log(error);
+    console.log(
+      'Error running tenant migrations:',
+      error,
+      '\n\nIf this is a fresh database, please run `yarn tenant:create` before running this command to create the tenant_cmrs schema.',
+    );
     process.exit(1);
   }
 }

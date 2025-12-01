@@ -15,7 +15,7 @@ createTenant().catch((err) => {
 });
 
 async function createTenant() {
-  // read central tenant name from env for flexibility (backwards compatible default)
+  // Read central tenant name from env for flexibility (backwards compatible default)
   dotenv.config();
   const name = process.env.DEFAULT_TENANT || 'cmrs';
   const slug = name.replace(/ /g, '_').toLowerCase();
@@ -25,9 +25,23 @@ async function createTenant() {
     logger: false,
   });
 
+  const publicConn = await getPublicConnection();
+
   const tenantsService = app.get(TenantsService);
 
-  const publicConn = await getPublicConnection();
+  // Check if tenant with the same slug already exists
+  const existingTenantRows = await publicConn.query(
+    `SELECT id FROM tenants WHERE slug = $1 LIMIT 1`,
+    [slug],
+  );
+  if (existingTenantRows && existingTenantRows.length > 0) {
+    console.log(
+      `Tenant with slug "${slug}" already exists. Skipping creation.`,
+    );
+    await publicConn.destroy();
+    await app.close();
+    process.exit(0);
+  }
 
   // Ensure the premium plan seeded by seedSubscriptionPlans exists in the public schema
   const planName = 'Premium Plan (12 months)';

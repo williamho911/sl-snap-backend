@@ -19,9 +19,9 @@ function setup() {
     execSync('yarn superuser:init', { stdio: 'inherit' });
 
     console.log('Setup initialized successfully.');
+    process.exit(0);
   } catch (err) {
     console.error('Setup failed:', err);
     process.exit(1);
   }
-  process.exit(0);
 }

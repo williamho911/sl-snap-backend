@@ -50,6 +50,8 @@ http://localhost:3000/documentation
 - `yarn migration:run:public` — apply migrations in `src/migrations/public` (public schema).
 - `yarn migration:run:auto` — run tenant migrations for the default tenant schema `tenant_cmrs` (useful when you want the central tenant schema ready right away).
 
+> **Note:** Before running `yarn migration:run:auto` to initialize the central tenant schema, you must first run the `tenant:create` command to create the `tenant_cmrs` schema in the database. If the schema does not exist, migration commands will fail.
+
 ## Seeding
 
 - `yarn task:seed` — seed public-level data (subscription plans etc.). Some tenant-level seeds are available as separate tasks.
