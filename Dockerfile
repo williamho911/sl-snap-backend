@@ -11,16 +11,15 @@ WORKDIR /usr/src/app
 RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
   && corepack enable \
   && corepack prepare yarn@4.4.0 --activate
-COPY package*.json yarn.lock /tmp/app/
+COPY package*.json yarn.lock .yarnrc.yml ./
 RUN npm install -g @nestjs/cli typescript ts-node
-RUN cd /tmp/app && yarn install
+RUN yarn install --immutable
 COPY . /usr/src/app
-RUN cp -a /tmp/app/node_modules /usr/src/app
 RUN yarn build:prod
 
 
 # ---------------------------------- Deploy ---------------------------------- #
-FROM node:$NODE_VERSION-alpine as deploy
+FROM node:$NODE_VERSION-alpine AS deploy
 
 RUN addgroup -g 1001 -S nodejs
 RUN adduser -S nestjs -u 1001
