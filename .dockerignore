@@ -1,7 +1,58 @@
+# Version control
 .git
+.gitignore
+
+# Build outputs
 dist
+
+# Dependencies (will be installed in Docker)
 node_modules
-db-data
-.vuepress
+
+# Development and documentation
 .vscode
+.idea
 docs
+.vuepress
+
+# Database and local data
+db-data
+pgdata
+mongo
+
+# Testing and coverage
+coverage
+.nyc_output
+*.log
+
+# Environment files (should be passed via build args or runtime)
+.env
+.env.*
+!.env.example
+
+# Docker files (no need to copy into image)
+Dockerfile*
+docker-compose*.yaml
+docker-compose*.yml
+.dockerignore
+
+# CI/CD
+.github
+
+# Cache and temp files
+.cache
+.temp
+.history
+.swc
+.DS_Store
+
+# Yarn cache (PnP cache will be rebuilt)
+.yarn/cache
+.yarn/install-state.gz
+.pnp.*
+
+# Keep essential Yarn 4 files
+!.yarn/releases
+!.yarn/plugins
+!.yarn/sdks
+!.yarnrc.yml
+!yarn.lock
