@@ -15,7 +15,6 @@ RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
 
 # Copy Yarn config and lock files first for better layer caching
 COPY package.json yarn.lock .yarnrc.yml ./
-COPY .yarn .yarn
 
 # Install ALL dependencies (needed for build)
 RUN yarn install --immutable
@@ -26,8 +25,8 @@ COPY . .
 # Build application
 RUN yarn build:prod
 
-# Remove dev dependencies after build
-RUN yarn workspaces focus --production && yarn cache clean
+# Remove dev dependencies after build, keeping only production dependencies
+RUN yarn workspaces focus --all --production && yarn cache clean
 
 
 # ---------------------------------- Deploy ---------------------------------- #
