@@ -17,7 +17,7 @@ RUN apk update && apk add --no-cache g++ make python3 ca-certificates \
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn .yarn
 
-# Install dependencies
+# Install ALL dependencies (needed for build)
 RUN yarn install --immutable
 
 # Copy source code
@@ -25,6 +25,9 @@ COPY . .
 
 # Build application
 RUN yarn build:prod
+
+# Remove dev dependencies after build
+RUN yarn workspaces focus --production && yarn cache clean
 
 
 # ---------------------------------- Deploy ---------------------------------- #
@@ -38,17 +41,11 @@ RUN addgroup -g 1001 -S nodejs \
 
 WORKDIR /usr/src/app
 
-# Enable Yarn 4 in production stage
-RUN corepack enable \
-  && corepack prepare yarn@4.4.0 --activate
-
-# Copy Yarn configuration
-COPY --from=builder --chown=nestjs:nodejs /usr/src/app/.yarnrc.yml ./
-COPY --from=builder --chown=nestjs:nodejs /usr/src/app/.yarn .yarn
-
-# Copy package files and install production dependencies only
+# Copy package files
 COPY --from=builder --chown=nestjs:nodejs /usr/src/app/package.json /usr/src/app/yarn.lock ./
-RUN yarn workspaces focus --production && yarn cache clean
+
+# Copy node_modules from builder (already contains all dependencies)
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/node_modules ./node_modules
 
 # Copy built application and necessary runtime files
 COPY --from=builder --chown=nestjs:nodejs /usr/src/app/dist ./dist
