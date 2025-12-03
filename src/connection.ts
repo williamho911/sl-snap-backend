@@ -74,6 +74,7 @@ export const connectionConfig: DataSourceOptions = {
     ? {
         ssl: {
           rejectUnauthorized: dbRejectUnauthorized,
+          ca: process.env.DATABASE_CA,
         },
       }
     : undefined,
@@ -96,6 +97,7 @@ export const tenantConnectionConfig: DataSourceOptions = {
     ? {
         ssl: {
           rejectUnauthorized: dbRejectUnauthorized,
+          ca: process.env.DATABASE_CA,
         },
       }
     : undefined,

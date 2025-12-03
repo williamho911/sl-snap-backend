@@ -4,7 +4,7 @@ ARG NODE_VERSION=22.21.1
 FROM node:$NODE_VERSION-alpine AS builder
 
 RUN apk add --no-cache tzdata
-ENV TZ=Asia/Hong_Kong
+# ENV TZ=Asia/Hong_Kong
 
 WORKDIR /usr/src/app
 
@@ -53,6 +53,9 @@ COPY --from=builder --chown=nestjs:nodejs /usr/src/app/tsconfig.build.json ./
 
 # Copy source files needed at runtime (for migrations, etc.)
 COPY --from=builder --chown=nestjs:nodejs /usr/src/app/src ./src
+
+# Copy RDS certificates for SSL connections
+COPY --from=builder --chown=nestjs:nodejs /usr/src/app/certs ./certs
 
 USER nestjs
 
