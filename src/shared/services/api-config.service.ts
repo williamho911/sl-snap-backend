@@ -172,6 +172,10 @@ export class ApiConfigService {
     };
   }
 
+  get sesSender(): string {
+    return this.getString('SES_SENDER');
+  }
+
   private get(key: string): string {
     const value = this.configService.get<string>(key, { infer: true });
 
