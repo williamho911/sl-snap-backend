@@ -4,7 +4,6 @@ ARG NODE_VERSION=22.21.1
 FROM node:$NODE_VERSION-alpine AS builder
 
 RUN apk add --no-cache tzdata
-# ENV TZ=Asia/Hong_Kong
 
 WORKDIR /usr/src/app
 
@@ -33,7 +32,6 @@ RUN yarn workspaces focus --all --production && yarn cache clean
 FROM node:$NODE_VERSION-alpine AS deploy
 
 RUN apk add --no-cache tzdata
-# ENV TZ=Asia/Hong_Kong
 
 RUN addgroup -g 1001 -S nodejs \
   && adduser -S nestjs -u 1001
