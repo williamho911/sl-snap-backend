@@ -251,7 +251,7 @@ jobs:
             DEFAULT_TENANT=cmrs
             NODE_ENV=production
             SENTRY_RELEASE=${{ env.sha }}
-            SES_SENDER=noreply@cmrs.oozou.network
+            SES_SENDER=hicham@oozou.com
             TZ=Asia/Hong_Kong
 
       - name: Deploy to Amazon ECS service
