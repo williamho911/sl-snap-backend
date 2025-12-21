@@ -18,17 +18,17 @@ export class TenantsService {
     private readonly subscriptionRepository: Repository<Subscription>,
     private readonly dataSource: DataSource,
     private readonly proxyService: ProxyService,
-  ) { }
+  ) {}
 
   async getTenant(tenantId: string) {
     const tenant = await this.tenantsRepository.findOne({
       where: { slug: ContextProvider.getTenantNameSpace() },
     });
     if (tenant) {
-      return tenant
+      return tenant;
     }
 
-    throw new NotFoundException(`Tenant: ${tenantId} not found`)
+    throw new NotFoundException(`Tenant: ${tenantId} not found`);
   }
 
   async create(createTenantDto: CreateTenantDto) {
@@ -93,13 +93,13 @@ export class TenantsService {
   }
 
   async getTenantQuota(tenantId: string) {
-    const tenant = await this.getTenant(tenantId)
-    return this.proxyService.getTenantQuota(tenant.id)
+    const tenant = await this.getTenant(tenantId);
+    return this.proxyService.getTenantQuota(tenant.id);
   }
 
   async updateTenantQuota(tenantId: string) {
-    const tenant = await this.getTenant(tenantId)
-    return this.proxyService.updateTenantQuota(tenant.id)
+    const tenant = await this.getTenant(tenantId);
+    return this.proxyService.updateTenantQuota(tenant.id);
   }
 
   async subscriptionExpiry() {
