@@ -14,8 +14,11 @@ import {
   DocumentFieldValueEntity,
   DocumentStatusEnum,
 } from './entities/documentField.entity';
+import { DocumentClassifierEntity } from './entities/documentClassifier.entity';
 import { DocumentActivityProducer } from '../../../queues/producers/documentActivity.producer';
 import { ContextProvider } from '../../../providers/context.provider';
+import { ClassifierService } from '../../../services/classifier.service';
+import { ClassifierTemplateService } from './classifierTemplate.service';
 
 export type File = Express.Multer.File;
 export const fileNameRegex = /\.(?=[^.]*$)/;
@@ -38,6 +41,52 @@ export const hashFileName = (fileName: string, includeHash = true) => {
   return `${name ? `${name}-` : ''}${hash}${extension ? `.${extension}` : ''}`;
 };
 
+export const getMimeTypeFileExtension = (mimeType: string): string => {
+  const mimeToExtension: Record<string, string> = {
+    // Microsoft Office formats
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    'application/vnd.ms-excel': 'xls',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      'docx',
+    'application/msword': 'doc',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+      'pptx',
+    'application/vnd.ms-powerpoint': 'ppt',
+
+    // CSV and text formats
+    'text/csv': 'csv',
+    'text/plain': 'txt',
+    'text/html': 'html',
+    'text/xml': 'xml',
+
+    // PDF
+    'application/pdf': 'pdf',
+
+    // Images
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/gif': 'gif',
+    'image/svg+xml': 'svg',
+    'image/webp': 'webp',
+
+    // Archives
+    'application/zip': 'zip',
+    'application/x-rar-compressed': 'rar',
+    'application/x-7z-compressed': '7z',
+
+    // JSON and JavaScript
+    'application/json': 'json',
+    'text/javascript': 'js',
+    'application/javascript': 'js',
+
+    // Other common formats
+    'application/rtf': 'rtf',
+    'application/xml': 'xml',
+  };
+
+  return mimeToExtension[mimeType] || 'file';
+};
+
 @Injectable()
 export class DocumentService {
   private logger = new Logger(DocumentService.name);
@@ -46,6 +95,7 @@ export class DocumentService {
   private readonly documentRepository: Repository<DocumentEntity>;
   private readonly documentFieldRepository: Repository<DocumentFieldEntity>;
   private readonly documentFieldValueRepository: Repository<DocumentFieldValueEntity>;
+  private readonly documentClassifierRepository: Repository<DocumentClassifierEntity>;
   private readonly bucketName: string;
   private readonly uploadPrivatePath: string;
   private readonly kmsKeyId: string;
@@ -55,6 +105,8 @@ export class DocumentService {
     private fileStorage: FileStorageService,
     private config: ApiConfigService,
     private documentActivityProducer: DocumentActivityProducer,
+    private classifierService: ClassifierService,
+    private classifierTemplateService: ClassifierTemplateService,
   ) {
     this.connection = connection;
     this.documentRepository = connection.getRepository(DocumentEntity);
@@ -62,6 +114,9 @@ export class DocumentService {
       connection.getRepository(DocumentFieldEntity);
     this.documentFieldValueRepository = connection.getRepository(
       DocumentFieldValueEntity,
+    );
+    this.documentClassifierRepository = connection.getRepository(
+      DocumentClassifierEntity,
     );
     this.bucketName = this.config.awsS3Config.bucketName;
     this.uploadPrivatePath = 'uploads';
@@ -72,6 +127,12 @@ export class DocumentService {
   async create(params: { files: File[]; userId: string; fileUUID: string }) {
     this.logger.log('Document Create Connection: ', this.connection.name);
     const { files, userId, fileUUID } = params;
+
+    // Add safety check for undefined files
+    if (!files || !Array.isArray(files) || files.length === 0) {
+      throw new Error('No files provided for upload');
+    }
+
     const promises = files.map(async (file) => {
       const fileName = hashFileName(file.originalname);
       // const key = `${this.uploadPrivatePath}/${fileName}`
@@ -130,15 +191,30 @@ export class DocumentService {
       .take(take)
       .getManyAndCount();
 
-    return { items, count };
+    // Add friendly file extension to each document
+    const itemsWithFileType = items.map((item) => ({
+      ...item,
+      fileType: getMimeTypeFileExtension(item.mime),
+    }));
+
+    return { items: itemsWithFileType, count };
   }
 
   async getDocument(documentId: string) {
-    return await this.documentRepository.findOne({
+    const document = await this.documentRepository.findOne({
       where: {
         id: documentId,
       },
     });
+
+    if (document) {
+      return {
+        ...document,
+        fileType: getMimeTypeFileExtension(document.mime),
+      };
+    }
+
+    return document;
   }
 
   async getDocumentFields(documentFieldId: string) {
@@ -233,5 +309,228 @@ export class DocumentService {
       where: { id: documentId },
       relations: ['classificationSchema'],
     });
+  }
+
+  async createDocumentClassifier(params: {
+    datasetIdentifier: string;
+    documentId: string;
+    userId: string;
+    templateId?: string;
+    sentimentPrompt?: string;
+    categoryPrompt?: string;
+    productPrompt?: string;
+  }) {
+    this.logger.log(
+      '🚀 Starting document classifier creation for document:',
+      params.documentId,
+    );
+    this.logger.log(
+      'Document Classifier Create Connection: ',
+      this.connection.name,
+    );
+
+    try {
+      // Step 1: Verify document exists and belongs to tenant
+      const document = await this.documentRepository.findOne({
+        where: { id: params.documentId },
+      });
+
+      if (!document) {
+        throw new Error(`Document with ID ${params.documentId} not found`);
+      }
+
+      this.logger.log('📄 Document found:', {
+        id: document.id,
+        name: document.name,
+        key: document.key,
+        mime: document.mime,
+      });
+
+      // Step 2: Check if classifier already exists for this document
+      const existingClassifier =
+        await this.documentClassifierRepository.findOne({
+          where: { documentId: params.documentId },
+        });
+
+      if (existingClassifier) {
+        throw new Error(
+          `Document classifier already exists for document ${params.documentId}`,
+        );
+      }
+
+      // Step 3: Resolve prompts from template or use provided prompts
+      let sentimentPrompt: string;
+      let categoryPrompt: string;
+      let productPrompt: string;
+
+      if (params.templateId) {
+        this.logger.log(`🎯 Using template: ${params.templateId}`);
+        const template = await this.classifierTemplateService.getTemplateById({
+          templateId: params.templateId,
+          userId: params.userId,
+          tenantId: ContextProvider.getTenantNameSpace(),
+        });
+
+        const prompts = this.classifierTemplateService.buildPromptsFromTemplate(template);
+        sentimentPrompt = prompts.sentimentPrompt;
+        categoryPrompt = prompts.categoryPrompt;
+        productPrompt = prompts.productPrompt;
+        
+        this.logger.log('✅ Built prompts from template');
+      } else {
+        this.logger.log('📝 Using provided prompts');
+        if (!params.sentimentPrompt || !params.categoryPrompt || !params.productPrompt) {
+          throw new Error('Either templateId or all prompts (sentiment, category, product) must be provided');
+        }
+        sentimentPrompt = params.sentimentPrompt;
+        categoryPrompt = params.categoryPrompt;
+        productPrompt = params.productPrompt;
+      }
+
+      // Step 4: Call external classifier service to queue classification job
+      this.logger.log('🔄 Calling external classifier service...');
+      this.logger.log('Product Analysis', productPrompt, categoryPrompt);
+
+      const classificationResult =
+        await this.classifierService.queueS3Classification({
+          s3_file_key: document.key,
+          dataset_name: params.datasetIdentifier,
+          sentiment_prompt: sentimentPrompt,
+          category_prompt: categoryPrompt,
+          product_prompt: productPrompt,
+          batch_size: 100,
+          process_all_batches: true,
+          save_to_database: true,
+        });
+
+      this.logger.log(
+        '✅ Classification job queued successfully:',
+        classificationResult,
+      );
+
+      // Step 5: Extract task_id from response
+      const taskId =
+        classificationResult.job_id || classificationResult.task_id;
+      this.logger.log(`💾 Saving classifier record with task_id: ${taskId}`);
+
+      // Step 6: Save classifier record in database with task_id
+      const classifier = await this.documentClassifierRepository.save(
+        this.documentClassifierRepository.create({
+          datasetIdentifier: params.datasetIdentifier,
+          sentimentPrompt: sentimentPrompt,
+          categoryPrompt: categoryPrompt,
+          productPrompt: productPrompt,
+          documentId: params.documentId,
+          documentKey: document.key,
+          taskId: taskId,
+        }),
+      );
+
+      // Step 7: Update document status to PROCESSING
+      await this.documentRepository.update(params.documentId, {
+        status: DocumentStatusEnum.PROCESSING,
+      });
+
+      this.logger.log(
+        '✅ Document classifier created successfully with task_id:',
+        taskId,
+      );
+
+      // Return combined result
+      return {
+        ...classifier,
+        classificationJob: classificationResult,
+      };
+    } catch (error) {
+      this.logger.error('❌ Document classifier creation failed:', error);
+
+      // Re-throw with context
+      if (error instanceof Error) {
+        throw new Error(
+          `Failed to create document classifier: ${error.message}`,
+        );
+      }
+
+      throw new Error(
+        'Unknown error occurred while creating document classifier',
+      );
+    }
+  }
+
+  async getClassifierJobResults(params: {
+    documentId: string;
+    userId: string;
+  }) {
+    this.logger.log(
+      '🔍 Getting classifier job results for document:',
+      params.documentId,
+    );
+
+    try {
+      // Step 1: Find the document classifier record to get task_id
+      const classifier = await this.documentClassifierRepository.findOne({
+        where: { documentId: params.documentId },
+      });
+
+      if (!classifier) {
+        throw new Error(
+          `No classifier found for document ${params.documentId}`,
+        );
+      }
+
+      if (!classifier.taskId) {
+        throw new Error(
+          `No task_id found for document ${params.documentId} classifier`,
+        );
+      }
+
+      this.logger.log(`📄 Found classifier with task_id: ${classifier.taskId}`);
+
+      // Step 2: Call external classifier service to get job results
+      const jobResults = await this.classifierService.getJobResults(
+        classifier.taskId,
+      );
+
+      this.logger.log('✅ Job results retrieved successfully');
+
+      // Step 3: Update document status if job completed successfully
+      if (jobResults.status && ['SUCCESS', 'COMPLETED'].includes(jobResults.status.toUpperCase())) {
+        this.logger.log(`🎉 Job completed successfully, updating document status to COMPLETED`);
+        
+        await this.documentRepository.update(params.documentId, {
+          status: DocumentStatusEnum.COMPLETED,
+        });
+        
+        this.logger.log('✅ Document status updated to COMPLETED');
+      }
+
+      // Step 4: Return combined information
+      return {
+        document: {
+          id: params.documentId,
+        },
+        classifier: {
+          id: classifier.id,
+          taskId: classifier.taskId,
+          datasetIdentifier: classifier.datasetIdentifier,
+          createdAt: classifier.createdAt,
+          updatedAt: classifier.updatedAt,
+        },
+        jobResults: jobResults,
+      };
+    } catch (error) {
+      this.logger.error('❌ Failed to get classifier job results:', error);
+
+      // Re-throw with context
+      if (error instanceof Error) {
+        throw new Error(
+          `Failed to get classifier job results: ${error.message}`,
+        );
+      }
+
+      throw new Error(
+        'Unknown error occurred while getting classifier job results',
+      );
+    }
   }
 }

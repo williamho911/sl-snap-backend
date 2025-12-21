@@ -33,7 +33,7 @@ export class AmaService {
     // @Optional() private readonly documentService: DocumentService,
   ) {
     this.pocBaseUrl = this.configService.get<string>(
-      'AMA_POC_URL',
+      'CLASSIFIER_API_URL',
       'http://localhost:80', // Use direct FastAPI server to avoid gateway timeout
     );
     this.pocPassword = this.configService.get<string>(
@@ -756,7 +756,7 @@ export class AmaService {
 
       // Make request to cmrs-poc API
       const response = await this.pocApiClient.post(
-        '/api/dataset-charts',
+        '/classifier/v1/datasets/charts',
         pocRequest,
       );
 
@@ -834,7 +834,7 @@ export class AmaService {
 
       // Make request to cmrs-poc API
       const response = await this.pocApiClient.get(
-        `/datasets/${encodeURIComponent(datasetName)}/filters`,
+        `/classifier/v1/datasets/filters`,
       );
 
       const processingTime = Date.now() - startTime;

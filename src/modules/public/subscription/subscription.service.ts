@@ -53,7 +53,7 @@ export class SubscriptionPlanService {
         duration: item.duration,
         maxUsers: item.maxUsers,
         maxAdmins: item.maxUserAdmins,
-        amaQuota: item.amaQuota
+        amaQuota: item.amaQuota,
       };
     });
   }

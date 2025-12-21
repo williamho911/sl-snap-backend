@@ -1,4 +1,14 @@
-import { Controller, Post, Body, Get, Req, Res, Param, Sse, SetMetadata } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Req,
+  Res,
+  Param,
+  Sse,
+  SetMetadata,
+} from '@nestjs/common';
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
@@ -35,9 +45,7 @@ export class AmaController {
 
   @SetMetadata('isPublic', true)
   @Post('chat-streamlit-compatible')
-  async chatStreamlitCompatible(
-    @Body() amaChatDto: AmaChatDto,
-  ): Promise<any> {
+  async chatStreamlitCompatible(@Body() amaChatDto: AmaChatDto): Promise<any> {
     const tenantId = 'test-tenant';
     const userId = 'test-user';
 
@@ -50,17 +58,11 @@ export class AmaController {
 
   @SetMetadata('isPublic', true)
   @Post('chat-enhanced')
-  async chatEnhanced(
-    @Body() amaChatDto: AmaChatDto,
-  ): Promise<any> {
+  async chatEnhanced(@Body() amaChatDto: AmaChatDto): Promise<any> {
     const tenantId = 'test-tenant';
     const userId = 'test-user';
 
-    return this.amaService.chatEnhanced(
-      tenantId,
-      userId,
-      amaChatDto,
-    );
+    return this.amaService.chatEnhanced(tenantId, userId, amaChatDto);
   }
 
   @Get('models')
@@ -106,12 +108,15 @@ export class AmaController {
     @Res({ passthrough: false }) response: any,
   ) {
     console.log('🔄🔄🔄 NestJS Controller: NEW SSE METHOD CALLED!!! 🔄🔄🔄');
-    console.log('🔄 NestJS Controller: Request body:', JSON.stringify(amaChatDto));
-    
+    console.log(
+      '🔄 NestJS Controller: Request body:',
+      JSON.stringify(amaChatDto),
+    );
+
     // Use hardcoded values for development/testing like other endpoints
     const tenantId = 'test-tenant';
     const userId = 'test-user';
-    
+
     // Set proper SSE headers
     response.setHeader('Content-Type', 'text/event-stream');
     response.setHeader('Cache-Control', 'no-cache');
@@ -119,11 +124,18 @@ export class AmaController {
     response.setHeader('Access-Control-Allow-Origin', '*');
     response.setHeader('Access-Control-Allow-Headers', 'Cache-Control');
     response.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
-    
-    console.log('🔄 NestJS Controller: Headers set, calling streamThinkingTitles service method');
-    
+
+    console.log(
+      '🔄 NestJS Controller: Headers set, calling streamThinkingTitles service method',
+    );
+
     // Call the actual service method
-    return this.amaService.streamThinkingTitles(tenantId, userId, amaChatDto, response);
+    return this.amaService.streamThinkingTitles(
+      tenantId,
+      userId,
+      amaChatDto,
+      response,
+    );
   }
 
   @Post('generate-summary')
@@ -202,17 +214,11 @@ export class AmaController {
   // NEW STREAMLIT-STYLE ENDPOINTS
   @SetMetadata('isPublic', true)
   @Post('chat-streamlit-style')
-  async chatStreamlitStyle(
-    @Body() amaChatDto: AmaChatDto,
-  ): Promise<any> {
+  async chatStreamlitStyle(@Body() amaChatDto: AmaChatDto): Promise<any> {
     const tenantId = 'test-tenant';
     const userId = 'test-user';
 
-    return this.amaService.chatStreamlitStyle(
-      tenantId,
-      userId,
-      amaChatDto,
-    );
+    return this.amaService.chatStreamlitStyle(tenantId, userId, amaChatDto);
   }
 
   @SetMetadata('isPublic', true)
@@ -223,10 +229,10 @@ export class AmaController {
   ) {
     console.log('🆕 NestJS Controller: Streamlit-style streaming called');
     console.log('🔄 Request body:', JSON.stringify(amaChatDto));
-    
+
     const tenantId = 'test-tenant';
     const userId = 'test-user';
-    
+
     // Set proper SSE headers
     response.setHeader('Content-Type', 'text/event-stream');
     response.setHeader('Cache-Control', 'no-cache');
@@ -234,7 +240,12 @@ export class AmaController {
     response.setHeader('Access-Control-Allow-Origin', '*');
     response.setHeader('Access-Control-Allow-Headers', 'Cache-Control');
     response.setHeader('X-Accel-Buffering', 'no');
-    
-    return this.amaService.chatStreamlitStyleStream(tenantId, userId, amaChatDto, response);
+
+    return this.amaService.chatStreamlitStyleStream(
+      tenantId,
+      userId,
+      amaChatDto,
+      response,
+    );
   }
 }
