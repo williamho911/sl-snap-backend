@@ -1,8 +1,7 @@
 import {
   Injectable,
   Logger,
-  NotFoundException,
-  ForbiddenException,
+  NotFoundException
 } from '@nestjs/common';
 import { Connection, Repository } from 'typeorm';
 import { Inject } from '@nestjs/common';

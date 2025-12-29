@@ -41,7 +41,7 @@ export class HealthController {
         timestamp: new Date().toISOString(),
         connections: connectionStats.length,
       };
-    } catch (error) {
+    } catch (error: any) {
       return {
         ready: false,
         error: error.message,

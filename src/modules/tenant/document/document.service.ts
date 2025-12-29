@@ -408,7 +408,7 @@ export class DocumentService {
       };
     }
 
-    document.columnMapping = null;
+    document.columnMapping = undefined;
     await this.documentRepository.save(document);
 
     return {
