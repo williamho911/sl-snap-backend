@@ -22,6 +22,7 @@ import { TenantInterceptor } from './interceptors/tenant-interceptor.service';
 
 import moment from 'moment';
 import 'moment-timezone';
+import { closeAllConnections } from './modules/tenancy/tenancy.utils';
 
 export async function bootstrap(): Promise<NestExpressApplication> {
   const timezone = process.env.TZ || 'Asia/Hong_Kong';
@@ -91,6 +92,41 @@ export async function bootstrap(): Promise<NestExpressApplication> {
     `Current time in ${timezone}: ${moment().format('YYYY-MM-DD HH:mm:ss')}`,
   );
   console.log('new date', new Date());
+
+  // Graceful shutdown handlers
+  const gracefulShutdown = async (signal: string) => {
+    console.log(`\n${signal} signal received: closing HTTP server and database connections...`);
+
+    try {
+      // Stop accepting new requests
+      await app.close();
+      console.log('HTTP server closed');
+
+      // Close all database connections
+      await closeAllConnections();
+      console.log('Database connections closed');
+
+      console.log('Graceful shutdown completed');
+      process.exit(0);
+    } catch (error) {
+      console.error('Error during graceful shutdown:', error);
+      process.exit(1);
+    }
+  };
+
+  // Handle shutdown signals
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+  // Handle uncaught errors
+  process.on('unhandledRejection', (reason, promise) => {
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  });
+
+  process.on('uncaughtException', (error) => {
+    console.error('Uncaught Exception:', error);
+    gracefulShutdown('UNCAUGHT_EXCEPTION');
+  });
 
   return app;
 }

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
-import { getTenantConnection } from '../../tenancy/tenancy.utils';
+import { getTenantConnection, runMigrationsWithLock } from '../../tenancy/tenancy.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { Subscription, Tenant } from './tenant.entity';
 import { SubscriptionPlan } from '../subscription/subscription-plan.entity';
@@ -71,9 +71,9 @@ export class TenantsService {
         `CREATE SCHEMA IF NOT EXISTS "${schemaName}"`,
       );
 
-      // Initialize the tenant connection and run migrations
+      // Initialize the tenant connection and run migrations with locking
       const tenantedConnection = await getTenantConnection(tenant.slug);
-      await tenantedConnection.runMigrations();
+      await runMigrationsWithLock(tenantedConnection, `tenant_${tenant.slug}`);
       await tenantedConnection.destroy();
     });
   }

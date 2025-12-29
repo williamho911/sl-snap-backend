@@ -12,6 +12,7 @@ import {
 import { Observable } from 'rxjs';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AmaService } from './ama.service';
+import { ClassifierService } from '../../../services/classifier.service';
 import { AskQuestionDto, AmaChatDto } from './dto/ask-question.dto';
 import { AmaResponseDto } from './dto/ama-response.dto';
 import { Roles } from '../../../decorators/roles.decorator';
@@ -20,7 +21,10 @@ import { RoleName } from '../user/users.constant';
 @Controller('ama')
 // @UseGuards(JwtAuthGuard)
 export class AmaController {
-  constructor(private readonly amaService: AmaService) {}
+  constructor(
+    private readonly amaService: AmaService,
+    private readonly classifierService: ClassifierService,
+  ) {}
 
   @Post('ask')
   async askQuestion(
@@ -193,14 +197,14 @@ export class AmaController {
   async getDatasetCharts(
     @Body() request: { dataset: string; filters?: any },
   ): Promise<any> {
-    return this.amaService.getDatasetCharts(request.dataset, request.filters);
+    return this.classifierService.getDatasetCharts(request.dataset, request.filters);
   }
 
   @Post('lookup-uids')
   async lookupUIDs(
     @Body() request: { uids: string[]; dataset: string },
   ): Promise<any> {
-    return this.amaService.lookupUIDs(request.uids, request.dataset);
+    return this.classifierService.lookupUIDs(request.uids, request.dataset);
   }
 
   @SetMetadata('isPublic', true)
@@ -208,7 +212,7 @@ export class AmaController {
   async getDatasetFilters(
     @Param('datasetName') datasetName: string,
   ): Promise<any> {
-    return this.amaService.getDatasetFilters(datasetName);
+    return this.classifierService.getDatasetFilters(datasetName);
   }
 
   // NEW STREAMLIT-STYLE ENDPOINTS

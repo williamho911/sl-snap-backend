@@ -199,9 +199,27 @@ export class ClassifierTemplateService {
   }): Promise<ClassifierTemplateEntity> {
     const { templateId, updateData, userId, tenantId } = params;
 
+    console.log('🔄 SERVICE: updateTemplate called');
+    console.log('🔄 SERVICE: templateId:', templateId);
+    console.log('🔄 SERVICE: tenantId:', tenantId);
+    console.log('🔄 SERVICE: updateData:', JSON.stringify(updateData, null, 2));
+
     const template = await this.classifierTemplateRepository.findOne({
       where: { id: templateId, tenantId },
     });
+
+    console.log('🔄 SERVICE: Found template:', template ? 'YES' : 'NO');
+    if (template) {
+      console.log('🔄 SERVICE: Current template data:', JSON.stringify({
+        id: template.id,
+        templateName: template.templateName,
+        description: template.description,
+        sentimentConfig: template.sentimentConfig,
+        categoryConfig: template.categoryConfig,
+        productConfig: template.productConfig,
+        isPublic: template.isPublic,
+      }, null, 2));
+    }
 
     if (!template) {
       throw new NotFoundException(
@@ -209,35 +227,57 @@ export class ClassifierTemplateService {
       );
     }
 
-    // Check if user has permission to update (must be creator or admin)
-    if (template.createdByUserId !== userId) {
-      throw new ForbiddenException('You can only update templates you created');
-    }
-
     // Update fields if provided
     if (updateData.templateName !== undefined) {
+      console.log('🔄 SERVICE: Updating templateName:', updateData.templateName);
       template.templateName = updateData.templateName;
     }
     if (updateData.description !== undefined) {
+      console.log('🔄 SERVICE: Updating description:', updateData.description);
       template.description = updateData.description;
     }
     if (updateData.isPublic !== undefined) {
+      console.log('🔄 SERVICE: Updating isPublic:', updateData.isPublic);
       template.isPublic = updateData.isPublic;
     }
 
     // Update configurations if provided
     if (updateData.sentimentConfig) {
+      console.log('🔄 SERVICE: Updating sentimentConfig:', JSON.stringify(updateData.sentimentConfig, null, 2));
       template.sentimentConfig = updateData.sentimentConfig;
     }
     if (updateData.categoryConfig) {
+      console.log('🔄 SERVICE: Updating categoryConfig:', JSON.stringify(updateData.categoryConfig, null, 2));
       template.categoryConfig = updateData.categoryConfig;
     }
     if (updateData.productConfig) {
+      console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
       template.productConfig = updateData.productConfig;
     }
 
+    console.log('🔄 SERVICE: About to save template with data:', JSON.stringify({
+      id: template.id,
+      templateName: template.templateName,
+      description: template.description,
+      sentimentConfig: template.sentimentConfig,
+      categoryConfig: template.categoryConfig,
+      productConfig: template.productConfig,
+      isPublic: template.isPublic,
+    }, null, 2));
+
     const updatedTemplate =
       await this.classifierTemplateRepository.save(template);
+
+    console.log('🔄 SERVICE: Template saved successfully');
+    console.log('🔄 SERVICE: Updated template data:', JSON.stringify({
+      id: updatedTemplate.id,
+      templateName: updatedTemplate.templateName,
+      description: updatedTemplate.description,
+      sentimentConfig: updatedTemplate.sentimentConfig,
+      categoryConfig: updatedTemplate.categoryConfig,
+      productConfig: updatedTemplate.productConfig,
+      isPublic: updatedTemplate.isPublic,
+    }, null, 2));
 
     this.logger.log(
       `Updated classifier template: ${templateId} by user: ${userId}`,
@@ -263,11 +303,6 @@ export class ClassifierTemplateService {
       throw new NotFoundException(
         `Classifier template with ID ${templateId} not found`,
       );
-    }
-
-    // Check if user has permission to delete (must be creator or admin)
-    if (template.createdByUserId !== userId) {
-      throw new ForbiddenException('You can only delete templates you created');
     }
 
     await this.classifierTemplateRepository.remove(template);

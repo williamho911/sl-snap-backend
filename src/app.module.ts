@@ -6,6 +6,7 @@ import { SharedModule } from './shared/shared.module';
 import { ApiConfigService } from './shared/services/api-config.service';
 import { DatabaseModule } from './database';
 import { TenantsModule } from './modules/public/tenants/tenants.module';
+import { HealthModule } from './modules/public/health/health.module';
 import { AuthModule } from './modules/tenant/auth/auth.module';
 import { RedisModule } from './redis/redis.module';
 import { SubscriptionModule } from './modules/public/subscription/subscription.module';
@@ -29,6 +30,7 @@ import { AmaModule } from './modules/tenant/ama/ama.module';
     SubscriptionModule,
     DatabaseModule,
     TenantsModule,
+    HealthModule,
     TenancyModule,
     UsersModule,
     SharedModule,
