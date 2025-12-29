@@ -27,6 +27,7 @@ import { CreateClassifierTemplateDto } from './dto/CreateClassifierTemplate.dto'
 import { UpdateClassifierTemplateDto } from './dto/UpdateClassifierTemplate.dto';
 import { GetClassifierTemplateListDto } from './dto/GetClassifierTemplateList.dto';
 import { ContextProvider } from '../../../providers/context.provider';
+import { ClassifierService } from '../../../services/classifier.service';
 
 export type File = Express.Multer.File;
 export class DocumentUploadPayload {
@@ -40,6 +41,7 @@ export class DocumentController {
   constructor(
     private documentService: DocumentService,
     private classifierTemplateService: ClassifierTemplateService,
+    private classifierService: ClassifierService,
   ) {}
 
   // ============================================================================
@@ -107,13 +109,26 @@ export class DocumentController {
     @Body() payload: UpdateClassifierTemplateDto,
     @ActiveUser('id') userId: string,
   ) {
+    console.log('🔄 CONTROLLER: updateClassifierTemplate called');
+    console.log('🔄 CONTROLLER: templateId:', templateId);
+    console.log('🔄 CONTROLLER: payload:', JSON.stringify(payload, null, 2));
+    console.log('🔄 CONTROLLER: userId:', userId);
+
     const tenantId = ContextProvider.getTenantNameSpace();
-    return await this.classifierTemplateService.updateTemplate({
+    console.log('🔄 CONTROLLER: tenantId:', tenantId);
+
+    const result = await this.classifierTemplateService.updateTemplate({
       templateId,
       updateData: payload,
       userId,
       tenantId,
     });
+
+    console.log(
+      '🔄 CONTROLLER: service result:',
+      JSON.stringify(result, null, 2),
+    );
+    return result;
   }
 
   @Delete('/classifier-templates/:templateId')
@@ -129,6 +144,61 @@ export class DocumentController {
       tenantId,
     });
     return { message: 'Template deleted successfully' };
+  }
+
+  // ============================================================================
+  // COLUMN MAPPING ENDPOINTS
+  // ============================================================================
+
+  @Post('/column-mapping/preview')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getPreviewMapping(
+    @Body() payload: { s3_key: string; preview_rows?: number; document_id: string },
+  ) {
+    return await this.classifierService.getPreviewMapping({
+      s3_key: payload.s3_key,
+      preview_rows: payload.preview_rows || 10,
+      document_id: payload.document_id,
+    });
+  }
+
+  @Post('/column-mapping/confirm')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async confirmColumnMapping(
+    @Body() payload: {
+      document_id: string;
+      s3_key: string;
+      filename?: string;
+      column_mapping: Record<string, string | null>;
+    },
+    @ActiveUser('id') userId: string,
+  ) {
+    // Save column mapping directly to document entity in cmrs-backend
+    return await this.documentService.saveColumnMapping({
+      documentId: payload.document_id,
+      columnMapping: payload.column_mapping,
+      userId,
+    });
+  }
+
+  @Get('/column-mapping/:documentId')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getColumnMapping(@Param('documentId') documentId: string) {
+    // Get column mapping from document entity in cmrs-backend
+    return await this.documentService.getColumnMapping(documentId);
+  }
+
+  @Delete('/column-mapping/:documentId')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async deleteColumnMapping(@Param('documentId') documentId: string) {
+    // Delete column mapping from document entity in cmrs-backend
+    return await this.documentService.deleteColumnMapping(documentId);
+  }
+
+  @Get('/column-mapping-field-info')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getFieldInfo() {
+    return await this.classifierService.getFieldInfo();
   }
 
   @Post('/:fileUUID')
@@ -242,6 +312,20 @@ export class DocumentController {
     return await this.documentService.getClassifierJobResults({
       documentId,
       userId,
+    });
+  }
+
+  @Get('/:documentId/classifiers/invalid-records')
+  @Roles(RoleName.Superuser, RoleName.Admin)
+  async getInvalidRecords(
+    @Param('documentId') documentId: string,
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return await this.documentService.getInvalidRecords({
+      documentId,
+      limit: limit || 100,
+      offset: offset || 0,
     });
   }
 }

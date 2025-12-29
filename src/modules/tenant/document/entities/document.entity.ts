@@ -61,6 +61,11 @@ export class DocumentEntity extends Base {
   @ManyToOne('ClassificationSchemaEntity', { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'classification_schema_id' })
   classificationSchema?: ClassificationSchemaEntity;
+
+  // Column mapping for data harmonization
+  @ApiProperty({ description: 'Column mapping configuration (e.g., {"uid": "ID", "comment_message": "Text"})' })
+  @Column({ type: 'jsonb', nullable: true, name: 'column_mapping' })
+  columnMapping?: Record<string, string | null>;
 }
 
 @Entity({ name: 'document_fields' })

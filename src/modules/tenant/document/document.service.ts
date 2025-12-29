@@ -311,6 +311,113 @@ export class DocumentService {
     });
   }
 
+  // ============================================================================
+  // COLUMN MAPPING METHODS
+  // ============================================================================
+
+  async saveColumnMapping(params: {
+    documentId: string;
+    columnMapping: Record<string, string | null>;
+    userId: string;
+  }) {
+    this.logger.log(`💾 Saving column mapping for document: ${params.documentId}`);
+
+    const document = await this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+
+    if (!document) {
+      throw new Error(`Document with ID ${params.documentId} not found`);
+    }
+
+    // Validate required fields are mapped
+    const requiredFields = ['uid', 'original_post_title', 'comment_message', 'comment_date', 'brand_name'];
+    const missingRequired = requiredFields.filter(
+      (field) => !params.columnMapping[field]
+    );
+
+    if (missingRequired.length > 0) {
+      return {
+        success: false,
+        validation: {
+          is_valid: false,
+          required_fields_mapped: requiredFields.filter((f) => params.columnMapping[f]),
+          missing_required: missingRequired,
+          warnings: [],
+        },
+        can_proceed_to_classifier: false,
+        message: `Missing required fields: ${missingRequired.join(', ')}`,
+      };
+    }
+
+    // Save column mapping to document
+    document.columnMapping = params.columnMapping;
+    await this.documentRepository.save(document);
+
+    this.logger.log(`✅ Column mapping saved successfully for document: ${params.documentId}`);
+
+    return {
+      success: true,
+      validation: {
+        is_valid: true,
+        required_fields_mapped: requiredFields,
+        missing_required: [],
+        warnings: [],
+      },
+      can_proceed_to_classifier: true,
+      message: 'Column mapping saved successfully',
+    };
+  }
+
+  async getColumnMapping(documentId: string) {
+    this.logger.log(`🔍 Getting column mapping for document: ${documentId}`);
+
+    const document = await this.documentRepository.findOne({
+      where: { id: documentId },
+    });
+
+    if (!document) {
+      return {
+        success: false,
+        mapping: null,
+        message: `Document with ID ${documentId} not found`,
+      };
+    }
+
+    return {
+      success: true,
+      mapping: document.columnMapping,
+      message: document.columnMapping
+        ? 'Column mapping found'
+        : 'No column mapping configured',
+    };
+  }
+
+  async deleteColumnMapping(documentId: string) {
+    this.logger.log(`🗑️ Deleting column mapping for document: ${documentId}`);
+
+    const document = await this.documentRepository.findOne({
+      where: { id: documentId },
+    });
+
+    if (!document) {
+      return {
+        success: false,
+        deleted_count: 0,
+        message: `Document with ID ${documentId} not found`,
+      };
+    }
+
+    document.columnMapping = null;
+    await this.documentRepository.save(document);
+
+    return {
+      success: true,
+      deleted_count: 1,
+      message: 'Column mapping deleted successfully',
+    };
+  }
+
   async createDocumentClassifier(params: {
     datasetIdentifier: string;
     documentId: string;
@@ -401,6 +508,7 @@ export class DocumentService {
           batch_size: 100,
           process_all_batches: true,
           save_to_database: true,
+          column_mapping: document.columnMapping || undefined,  // Pass column_mapping directly
         });
 
       this.logger.log(
@@ -531,6 +639,59 @@ export class DocumentService {
       throw new Error(
         'Unknown error occurred while getting classifier job results',
       );
+    }
+  }
+
+  async getInvalidRecords(params: {
+    documentId: string;
+    limit: number;
+    offset: number;
+  }) {
+    this.logger.log(
+      '🔍 Getting invalid records for document:',
+      params.documentId,
+    );
+
+    try {
+      // Find the document classifier record to get the dataset name
+      const classifier = await this.documentClassifierRepository.findOne({
+        where: { documentId: params.documentId },
+      });
+
+      if (!classifier) {
+        throw new Error(
+          `No classifier found for document ${params.documentId}`,
+        );
+      }
+
+      if (!classifier.datasetIdentifier) {
+        throw new Error(
+          `No dataset identifier found for document ${params.documentId} classifier`,
+        );
+      }
+
+      this.logger.log(
+        `📄 Found classifier with dataset: ${classifier.datasetIdentifier}`,
+      );
+
+      // Call external classifier service to get invalid records
+      const invalidRecords = await this.classifierService.getInvalidRecords(
+        classifier.datasetIdentifier,
+        params.limit,
+        params.offset,
+      );
+
+      this.logger.log('✅ Invalid records retrieved successfully');
+
+      return invalidRecords;
+    } catch (error) {
+      this.logger.error('❌ Failed to get invalid records:', error);
+
+      if (error instanceof Error) {
+        throw new Error(`Failed to get invalid records: ${error.message}`);
+      }
+
+      throw new Error('Unknown error occurred while getting invalid records');
     }
   }
 }
