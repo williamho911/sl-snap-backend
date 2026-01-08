@@ -132,4 +132,24 @@ export class TenantsService {
       await this.tenantsRepository.save(tenant);
     }
   }
+
+  /**
+   * Validate tenant by slug (public - no auth required)
+   * Returns tenant info if valid and active, null otherwise
+   */
+  async validateTenantBySlug(slug: string): Promise<{ id: string; name: string; slug: string } | null> {
+    const tenant = await this.tenantsRepository.findOne({
+      where: { slug, isActive: true },
+    });
+
+    if (tenant) {
+      return {
+        id: tenant.id,
+        name: tenant.name,
+        slug: tenant.slug,
+      };
+    }
+
+    return null;
+  }
 }

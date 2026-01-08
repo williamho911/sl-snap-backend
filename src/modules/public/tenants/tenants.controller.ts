@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -14,10 +16,27 @@ import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../../tenant/user/users.constant';
 import { TenantSearchQueryDto } from './dto/TenantSearchQuery.dto';
 import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
+import { Public } from '../../../common/decorators/public.decorator';
 
 @Controller('tenants')
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
+
+  /**
+   * Validate tenant by slug (public endpoint - no auth required)
+   * Used for subdomain validation before loading the app
+   */
+  @Get('validate/:slug')
+  @Public()
+  async validateTenantBySlug(@Param('slug') slug: string) {
+    const tenant = await this.tenantsService.validateTenantBySlug(slug);
+
+    if (!tenant) {
+      throw new HttpException('Tenant not found', HttpStatus.NOT_FOUND);
+    }
+
+    return tenant;
+  }
 
   @Post()
   @Roles(RoleName.Superuser)
