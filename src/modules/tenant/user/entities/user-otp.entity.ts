@@ -114,7 +114,7 @@ export class UserOTP extends Base {
     otp.user = user;
     otp.code = UserOTP.generateCode();
     otp.type = 'SIGN_IN';
-    otp.expiresAt = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+    otp.expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     return otp;
   }
 
