@@ -6,6 +6,8 @@ import {
   Req,
   Res,
   Param,
+  Query,
+  Headers,
   Sse,
   SetMetadata,
 } from '@nestjs/common';
@@ -196,8 +198,10 @@ export class AmaController {
   @Post('dataset-charts')
   async getDatasetCharts(
     @Body() request: { dataset: string; filters?: any },
+    @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
-    return this.classifierService.getDatasetCharts(request.dataset, request.filters);
+    const tenantSlug = tenantId || 'cmrs';
+    return this.classifierService.getDatasetCharts(request.dataset, request.filters, tenantSlug);
   }
 
   @Post('lookup-uids')
@@ -213,6 +217,26 @@ export class AmaController {
     @Param('datasetName') datasetName: string,
   ): Promise<any> {
     return this.classifierService.getDatasetFilters(datasetName);
+  }
+
+  /**
+   * Get filter options with dynamic dataset scoping.
+   * When datasets query param is provided, returns filter options
+   * (categories, products, brands, etc.) scoped to only those datasets.
+   */
+  @SetMetadata('isPublic', true)
+  @Get('dataset-filters')
+  async getDatasetFiltersScoped(
+    @Query('datasets') datasets?: string | string[],
+    @Headers('x-tenant-id') tenantId?: string,
+  ): Promise<any> {
+    // Normalize datasets to array (query param can be string or string[])
+    const datasetArray = datasets
+      ? Array.isArray(datasets) ? datasets : [datasets]
+      : undefined;
+    // Use tenant from header, fallback to 'cmrs' for backward compatibility
+    const tenantSlug = tenantId || 'cmrs';
+    return this.classifierService.getDatasetFiltersScoped(datasetArray, tenantSlug);
   }
 
   // NEW STREAMLIT-STYLE ENDPOINTS

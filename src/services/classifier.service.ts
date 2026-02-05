@@ -569,9 +569,9 @@ export class ClassifierService {
   // DATASET METHODS (Charts, Filters, UID Lookup)
   // ============================================================================
 
-  async getDatasetCharts(dataset: string, filters?: any): Promise<any> {
+  async getDatasetCharts(dataset: string, filters?: any, tenantSlug?: string): Promise<any> {
     try {
-      this.logger.log(`📊 Fetching dataset charts for: ${dataset}`);
+      this.logger.log(`📊 Fetching dataset charts for tenant: ${tenantSlug || 'default'}, dataset: ${dataset}`);
 
       const defaultFilters = {
         timeRange: 'all-time',
@@ -599,6 +599,11 @@ export class ClassifierService {
       const response = await this.httpClient.post(
         '/classifier/v1/datasets/charts',
         requestPayload,
+        {
+          headers: {
+            'X-Tenant-Slug': tenantSlug || 'cmrs',
+          },
+        },
       );
 
       this.logger.log('✅ Dataset charts retrieved successfully');
@@ -675,6 +680,52 @@ export class ClassifierService {
       return response.data;
     } catch (error: any) {
       this.logger.error('❌ Failed to get dataset filters:', error);
+
+      if (error?.response) {
+        this.logger.error(
+          `HTTP ${error.response.status}: ${error.response.statusText}`,
+        );
+        throw new Error(
+          `Dataset filters error: ${error.response.status} - ${error.response.data?.error || error.response.statusText}`,
+        );
+      } else if (error?.request) {
+        throw new Error(
+          'Classifier service unavailable - no response received',
+        );
+      } else {
+        throw new Error(
+          `Dataset filters request error: ${error?.message || 'Unknown error'}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * Get filter options with optional dataset scoping.
+   * When datasets are provided, returns filter options (categories, products, brands, etc.)
+   * scoped to only those datasets.
+   */
+  async getDatasetFiltersScoped(datasets?: string[], tenantSlug?: string): Promise<any> {
+    try {
+      this.logger.log(`📋 Fetching scoped filter options for tenant: ${tenantSlug || 'default'}, datasets: ${datasets?.join(', ') || 'all'}`);
+
+      // Build query params
+      const params = new URLSearchParams();
+      if (datasets && datasets.length > 0) {
+        datasets.forEach(ds => params.append('datasets', ds));
+      }
+
+      const url = `/classifier/v1/datasets/filters${params.toString() ? '?' + params.toString() : ''}`;
+      const response = await this.httpClient.get(url, {
+        headers: {
+          'X-Tenant-Slug': tenantSlug || 'cmrs',
+        },
+      });
+
+      this.logger.log('✅ Scoped dataset filters retrieved successfully');
+      return response.data;
+    } catch (error: any) {
+      this.logger.error('❌ Failed to get scoped dataset filters:', error);
 
       if (error?.response) {
         this.logger.error(
