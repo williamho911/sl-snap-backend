@@ -5,7 +5,7 @@ export class AddClassifierTemplates1735683621000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-            CREATE TABLE "classifier_templates" (
+            CREATE TABLE IF NOT EXISTS "classifier_templates" (
                 "id" uuid NOT NULL DEFAULT uuid_generate_v4(), 
                 "is_active" boolean NOT NULL DEFAULT true, 
                 "created_at" TIMESTAMP NOT NULL DEFAULT now(), 

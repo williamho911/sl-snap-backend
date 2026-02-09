@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsInt } from 'class-validator';
+import { IsArray, IsInt, IsNumber, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreatePlanDto {
@@ -10,7 +10,7 @@ export class CreatePlanDto {
   @ApiProperty()
   duration!: number;
 
-  @IsInt()
+  @IsNumber()
   @Type(() => Number)
   @ApiProperty()
   price!: number;
@@ -25,12 +25,14 @@ export class CreatePlanDto {
   @ApiProperty()
   maxUserAdmins!: number;
 
+  @IsOptional()
   @IsInt()
   @Type(() => Number)
-  @ApiProperty()
-  amaQuota!: number;
+  @ApiProperty({ required: false })
+  amaQuota?: number;
 
+  @IsOptional()
   @IsArray()
-  @ApiProperty()
-  modules: string[];
+  @ApiProperty({ required: false })
+  modules?: string[];
 }

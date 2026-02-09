@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { SubscriptionPlanService } from './subscription.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { Public } from '../../../common/decorators/public.decorator';
@@ -7,6 +7,7 @@ import { RoleName } from '../../tenant/user/users.constant';
 import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { PlanSearchQueryDto } from './dto/PlanSearchQuery.dto';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
+import { UpdatePlanDto } from './dto/UpdatePlan.dto';
 import { RenewSubscriptionDto } from './dto/RenewSubscriptionDto';
 import { GetSubscriptionHistoryDto } from './dto/GetSubscriptionHistory.dto';
 
@@ -31,6 +32,12 @@ export class SubscriptionsController {
   @Roles(RoleName.Superuser)
   create(@Body() payload: CreatePlanDto) {
     return this.subscriptionService.createPlan(payload);
+  }
+
+  @Patch(':id')
+  @Roles(RoleName.Superuser)
+  update(@Param('id') id: string, @Body() payload: UpdatePlanDto) {
+    return this.subscriptionService.updatePlan(id, payload);
   }
 
   @Post('renew')

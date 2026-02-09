@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
+import { UpdatePlanDto } from './dto/UpdatePlan.dto';
 import { Module, Subscription } from '../tenants/tenant.entity';
 import { RenewSubscriptionDto } from './dto/RenewSubscriptionDto';
 
@@ -28,14 +29,40 @@ export class SubscriptionPlanService {
     subscriptionPlan.duration = payload.duration;
     subscriptionPlan.maxUsers = payload.maxUsers;
     subscriptionPlan.maxUserAdmins = payload.maxUserAdmins;
-    subscriptionPlan.amaQuota = payload.amaQuota;
-    subscriptionPlan.modules = await this.moduleRepository.find({
-      where: {
-        identifier: In(payload.modules),
-      },
-    });
+    if (payload.amaQuota !== undefined) {
+      subscriptionPlan.amaQuota = payload.amaQuota;
+    }
+    if (payload.modules?.length) {
+      subscriptionPlan.modules = await this.moduleRepository.find({
+        where: {
+          identifier: In(payload.modules),
+        },
+      });
+    }
 
     return this.planRepository.save(subscriptionPlan);
+  }
+
+  async updatePlan(id: string, payload: UpdatePlanDto) {
+    const plan = await this.planRepository.findOne({ where: { id } });
+    if (!plan) {
+      throw new NotFoundException('Subscription plan not found');
+    }
+
+    if (payload.name !== undefined) plan.name = payload.name;
+    if (payload.price !== undefined) plan.price = payload.price;
+    if (payload.duration !== undefined) plan.duration = payload.duration;
+    if (payload.maxUsers !== undefined) plan.maxUsers = payload.maxUsers;
+    if (payload.maxUserAdmins !== undefined)
+      plan.maxUserAdmins = payload.maxUserAdmins;
+    if (payload.amaQuota !== undefined) plan.amaQuota = payload.amaQuota;
+    if (payload.modules !== undefined) {
+      plan.modules = await this.moduleRepository.find({
+        where: { identifier: In(payload.modules) },
+      });
+    }
+
+    return this.planRepository.save(plan);
   }
 
   async paginatedPlans(params: { skip: number; take: number }) {
@@ -53,6 +80,7 @@ export class SubscriptionPlanService {
         duration: item.duration,
         maxUsers: item.maxUsers,
         maxAdmins: item.maxUserAdmins,
+        price: item.price,
         amaQuota: item.amaQuota,
       };
     });
