@@ -341,6 +341,27 @@ export class UsersService {
         userInviteCreated.token = encodedToken;
         await entityManager.save(UserInvite, userInviteCreated);
       });
+
+      // Restore/update user in tenant schemas if soft-deleted
+      if (isSoftDeleted) {
+        await Promise.all(
+          [...tenantSet].map(async (tenantSlug) => {
+            const tenantConn = await getTenantConnection(tenantSlug);
+            await tenantConn.transaction(async (entityManager) => {
+              const tenantRole =
+                tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
+              await entityManager.update(
+                User,
+                { email },
+                {
+                  deletedAt: null,
+                  role: tenantRole,
+                },
+              );
+            });
+          }),
+        );
+      }
     } else {
       // New invite: create user and invite record
       user = new User();
