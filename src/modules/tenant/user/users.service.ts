@@ -13,6 +13,7 @@ import {
   InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
+  UserEmailExistException,
   UserInvitationEmailNotSentException,
 } from './users.error';
 import {
@@ -408,9 +409,13 @@ export class UsersService {
         EmailSubject.UserEmailVerification,
       );
     } catch (emailError) {
+      const error =
+        emailError instanceof Error
+          ? emailError
+          : new Error(String(emailError));
       this.logger.error(
-        `Failed to send invitation email to ${email}: ${emailError.message}`,
-        emailError.stack,
+        `Failed to send invitation email to ${email}: ${error.message}`,
+        error.stack,
       );
       throw new UserInvitationEmailNotSentException(
         `Failed to send invitation email to ${email}`,
