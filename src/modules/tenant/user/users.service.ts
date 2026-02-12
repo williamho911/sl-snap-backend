@@ -343,18 +343,17 @@ export class UsersService {
 
       // Restore/update user in tenant schemas if soft-deleted
       if (isSoftDeleted) {
+        const otherTenants = [...tenantSet].filter((s) => s !== tenantCMRS);
         await Promise.all(
-          [...tenantSet].map(async (tenantSlug) => {
+          otherTenants.map(async (tenantSlug) => {
             const tenantConn = await getTenantConnection(tenantSlug);
             await tenantConn.transaction(async (entityManager) => {
-              const tenantRole =
-                tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
               await entityManager.update(
                 User,
                 { email },
                 {
                   deletedAt: null,
-                  role: tenantRole,
+                  role,
                 },
               );
             });
@@ -388,18 +387,16 @@ export class UsersService {
         await entityManager.save(UserInvite, userInviteCreated);
       });
 
-      // Create demo user account in tenant schemas (only for new users)
+      // Create demo user account in other tenant schemas (only for new users)
+      const otherTenants = [...tenantSet].filter((s) => s !== tenantCMRS);
       await Promise.all(
-        [...tenantSet].map(async (tenantSlug) => {
+        otherTenants.map(async (tenantSlug) => {
           const tenantConn = await getTenantConnection(tenantSlug);
           await tenantConn.transaction(async (entityManager) => {
-            const tenantRole =
-              tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
-            const isEmailConfirmed = tenantSlug !== tenantCMRS;
             await entityManager.save(User, {
               ...user,
-              isEmailConfirmed,
-              role: tenantRole,
+              isEmailConfirmed: true,
+              role: RoleName.UserAdmin,
               isInternal: true,
             });
           });
