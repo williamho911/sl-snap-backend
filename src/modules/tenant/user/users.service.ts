@@ -22,7 +22,6 @@ import {
 } from '../auth/auth.error';
 import { ActiveUserData } from '../../../common/interfaces/active-user-data.interface';
 import { RoleName } from './users.constant';
-import { tenantCMRS } from '../../../common/constants';
 import { ProxyService } from '../proxy/proxy.service';
 import { ContextProvider } from '../../../providers/context.provider';
 import {
@@ -64,26 +63,14 @@ export class UsersService {
   }
 
   async findAll() {
-    const tenantNamespace = ContextProvider.getTenantNameSpace();
-    const roles =
-      tenantNamespace === tenantCMRS
-        ? [RoleName.Superuser, RoleName.Admin]
-        : [RoleName.UserAdmin, RoleName.User];
+    const roles = [RoleName.UserAdmin, RoleName.User];
 
     const query = this.usersRepository
       .createQueryBuilder('user')
-      .leftJoinAndSelect(
-        'user.userTenants',
-        'userTenants',
-        'userTenants.tenantSlug != :slug',
-        { slug: tenantCMRS },
-      )
+      .leftJoinAndSelect('user.userTenants', 'userTenants')
       .where('user.role IN (:...roles)', { roles })
+      .andWhere('user.isInternal = :isInternal', { isInternal: false })
       .orderBy('user.createdAt', 'DESC');
-
-    if (tenantCMRS !== ContextProvider.getTenantNameSpace()) {
-      query.andWhere('user.isInternal = :isInternal', { isInternal: false });
-    }
 
     const result = await query.getMany();
 
@@ -215,7 +202,6 @@ export class UsersService {
     if (updateUser) {
       await this.userTenantRepository.delete({ userId: id });
       const tenantSet = new Set(tenants);
-      tenantSet.add(tenantCMRS);
 
       if (tenantSet.size) {
         updateUser.userTenants = [...tenantSet].map((tenantSlug) =>
@@ -313,7 +299,6 @@ export class UsersService {
         user.deletedAt = null;
       }
       const tenantSet = new Set(userInvite.tenants || []);
-      tenantSet.add(tenantCMRS);
 
       await this.connection.transaction(async (entityManager) => {
         const message = {
@@ -347,14 +332,12 @@ export class UsersService {
           [...tenantSet].map(async (tenantSlug) => {
             const tenantConn = await getTenantConnection(tenantSlug);
             await tenantConn.transaction(async (entityManager) => {
-              const tenantRole =
-                tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
               await entityManager.update(
                 User,
                 { email },
                 {
                   deletedAt: null,
-                  role: tenantRole,
+                  role: RoleName.UserAdmin,
                 },
               );
             });
@@ -367,7 +350,6 @@ export class UsersService {
       user.role = role;
       user.email = email;
       const tenantSet = new Set(userInvite.tenants || []);
-      tenantSet.add(tenantCMRS);
 
       if (tenantSet.size) {
         user.userTenants = [...tenantSet].map((tenantSlug) =>
@@ -388,18 +370,15 @@ export class UsersService {
         await entityManager.save(UserInvite, userInviteCreated);
       });
 
-      // Create demo user account in tenant schemas (only for new users)
+      // Create internal user account in tenant schemas (only for new users)
       await Promise.all(
         [...tenantSet].map(async (tenantSlug) => {
           const tenantConn = await getTenantConnection(tenantSlug);
           await tenantConn.transaction(async (entityManager) => {
-            const tenantRole =
-              tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
-            const isEmailConfirmed = tenantSlug !== tenantCMRS;
             await entityManager.save(User, {
               ...user,
-              isEmailConfirmed,
-              role: tenantRole,
+              isEmailConfirmed: true,
+              role: RoleName.UserAdmin,
               isInternal: true,
             });
           });
@@ -448,15 +427,15 @@ export class UsersService {
       return await this.proxyService.getAllTenants();
     }
 
-    const userTenants: { slug: string }[] = await this.connection.query(
-      `SELECT tenant_slug AS slug FROM tenant_cmrs.user_tenants WHERE user_id = $1`,
-      [activeUser.id],
-    );
+    const userTenants = await this.userTenantRepository.find({
+      where: { userId: activeUser.id },
+      select: ['tenantSlug'],
+    });
 
     if (userTenants.length > 0) {
       return await this.connection.query(
         `SELECT id, name, slug FROM public.tenants WHERE slug = ANY($1)`,
-        [userTenants.map(({ slug }) => slug)],
+        [userTenants.map((t) => t.tenantSlug)],
       );
     }
 
