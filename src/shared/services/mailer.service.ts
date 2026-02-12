@@ -75,7 +75,9 @@ export class MailerService {
     try {
       const command = new SendEmailCommand(params);
       const result = await this.sesClient.send(command);
-      this.logger.log(`Email sent successfully: ${result.MessageId}`);
+      this.logger.log(
+        `Email sent successfully to ${JSON.stringify(sendTo)}. MessageId: ${result.MessageId}`,
+      );
       return;
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

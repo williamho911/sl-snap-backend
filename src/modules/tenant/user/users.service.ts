@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Connection, IsNull, Repository } from 'typeorm';
+import { Connection, Repository } from 'typeorm';
 
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import { UserNotFoundException } from '../../../exceptions/user-not-found.exception';
@@ -129,7 +129,6 @@ export class UsersService {
       where: {
         email,
         isEmailConfirmed: true,
-        deletedAt: IsNull(),
       },
     });
 
@@ -144,7 +143,6 @@ export class UsersService {
     const item = await this.usersRepository.findOne({
       where: {
         email,
-        deletedAt: IsNull(),
       },
     });
 
@@ -290,6 +288,7 @@ export class UsersService {
     // Check if user already exists (including soft-deleted users for restoration)
     const existingUser = await this.usersRepository.findOne({
       where: { email },
+      withDeleted: true,
     });
 
     let user: User;
