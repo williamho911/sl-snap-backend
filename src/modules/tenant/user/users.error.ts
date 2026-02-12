@@ -95,3 +95,14 @@ export class UserDeletionException extends HttpException {
     );
   }
 }
+export class UserInvitationEmailNotSentException extends HttpException {
+  constructor(message: string) {
+    super(
+      {
+        message,
+        code: 'USER_INVITATION_EMAIL_NOT_SENT',
+      },
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
+  }
+}

@@ -50,14 +50,8 @@ export class UsersController {
   @Post('invite')
   async createUserInvite(@Body() payload: UserInviteDto) {
     const { email } = payload;
-    // if (role === RoleName.Admin && tenantName === tenantCMRS) {
-    //   throw new ActionNotAllowedException();
-    // }
-
-    const user = await this.usersService.findOneByEmail(email);
-    if (user) {
-      throw new UserEmailExistException();
-    }
+    // Service handles all cases: active confirmed user (reject),
+    // soft-deleted user (restore), unconfirmed user (re-invite), new user (create)
     return this.usersService.createUserInvite(payload);
   }
 

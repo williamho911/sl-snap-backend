@@ -13,6 +13,7 @@ import {
   InvalidOTPException,
   MaxUserLimitReachedException,
   UserDeletionException,
+  UserInvitationEmailNotSentException,
 } from './users.error';
 import {
   TenantNotFoundException,
@@ -142,6 +143,7 @@ export class UsersService {
     const item = await this.usersRepository.findOne({
       where: {
         email,
+        deletedAt: IsNull(),
       },
     });
 
@@ -284,49 +286,105 @@ export class UsersService {
       throw new TenantNotFoundException();
     }
 
-    const user = new User();
-    user.role = role;
-    user.email = email;
-    const tenantSet = new Set(userInvite.tenants);
-    tenantSet.add(tenantCMRS);
-
-    if (tenantSet.size) {
-      user.userTenants = [...tenantSet].map((tenantSlug) =>
-        UserTenant.create({ tenantSlug }),
-      );
-    }
-
-    let token = '';
-    await this.connection.transaction(async (entityManager) => {
-      const userCreated = await entityManager.save(User, user);
-      const userInviteCreated = UserInvite.createUserInvite(userCreated);
-      const message = {
-        tenant: ContextProvider.getTenantNameSpace(),
-        email: email,
-        userId: userCreated.id,
-      };
-      token = this.encryptionService.encrypt(message);
-      userInviteCreated.token = encodeURIComponent(token);
-      await entityManager.save(UserInvite, userInviteCreated);
+    // Check if user already exists (including soft-deleted users for restoration)
+    const existingUser = await this.usersRepository.findOne({
+      where: { email },
     });
 
-    // Create demo user account to tenant
-    await Promise.all(
-      [...tenantSet].map(async (tenantSlug) => {
-        const tenantConn = await getTenantConnection(tenantSlug);
-        await tenantConn.transaction(async (entityManager) => {
-          const role =
-            tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
-          const isEmailConfirmed = tenantSlug !== tenantCMRS;
-          await entityManager.save(User, {
-            ...user,
-            isEmailConfirmed,
-            role,
-            isInternal: true,
+    let user: User;
+    let token = '';
+
+    if (existingUser) {
+      // User exists in some form
+      const isSoftDeleted = existingUser.deletedAt !== null;
+      const isActive = !isSoftDeleted;
+      const isEmailConfirmed = existingUser.isEmailConfirmed;
+
+      // Reject if user is active with confirmed email
+      if (isActive && isEmailConfirmed) {
+        throw new UserEmailExistException();
+      }
+
+      // Re-invite or restore the user: update invitation token and sync role/tenants
+      user = existingUser;
+      user.role = role;
+      // Restore soft-deleted user
+      if (isSoftDeleted) {
+        user.deletedAt = null;
+      }
+      const tenantSet = new Set(userInvite.tenants || []);
+      tenantSet.add(tenantCMRS);
+
+      await this.connection.transaction(async (entityManager) => {
+        const message = {
+          tenant: ContextProvider.getTenantNameSpace(),
+          email: email,
+          userId: user.id,
+        };
+        token = this.encryptionService.encrypt(message);
+        const encodedToken = encodeURIComponent(token);
+
+        // Delete old invite records and create new one
+        await entityManager.delete(UserInvite, { userId: user.id });
+
+        // Update user role, tenants, and restoration status to match payload
+        if (tenantSet.size) {
+          user.userTenants = [...tenantSet].map((tenantSlug) =>
+            UserTenant.create({ tenantSlug }),
+          );
+          await entityManager.delete(UserTenant, { userId: user.id });
+        }
+        await entityManager.save(User, user);
+
+        const userInviteCreated = UserInvite.createUserInvite(user);
+        userInviteCreated.token = encodedToken;
+        await entityManager.save(UserInvite, userInviteCreated);
+      });
+    } else {
+      // New invite: create user and invite record
+      user = new User();
+      user.role = role;
+      user.email = email;
+      const tenantSet = new Set(userInvite.tenants || []);
+      tenantSet.add(tenantCMRS);
+
+      if (tenantSet.size) {
+        user.userTenants = [...tenantSet].map((tenantSlug) =>
+          UserTenant.create({ tenantSlug }),
+        );
+      }
+
+      await this.connection.transaction(async (entityManager) => {
+        const userCreated = await entityManager.save(User, user);
+        const userInviteCreated = UserInvite.createUserInvite(userCreated);
+        const message = {
+          tenant: ContextProvider.getTenantNameSpace(),
+          email: email,
+          userId: userCreated.id,
+        };
+        token = this.encryptionService.encrypt(message);
+        userInviteCreated.token = encodeURIComponent(token);
+        await entityManager.save(UserInvite, userInviteCreated);
+      });
+
+      // Create demo user account in tenant schemas (only for new users)
+      await Promise.all(
+        [...tenantSet].map(async (tenantSlug) => {
+          const tenantConn = await getTenantConnection(tenantSlug);
+          await tenantConn.transaction(async (entityManager) => {
+            const tenantRole =
+              tenantSlug === tenantCMRS ? user.role : RoleName.UserAdmin;
+            const isEmailConfirmed = tenantSlug !== tenantCMRS;
+            await entityManager.save(User, {
+              ...user,
+              isEmailConfirmed,
+              role: tenantRole,
+              isInternal: true,
+            });
           });
-        });
-      }),
-    );
+        }),
+      );
+    }
 
     const variables = {
       COMPANY_NAME: tenant.name,
@@ -342,11 +400,22 @@ export class UsersService {
       EmailTemplate.UserEmailVerification,
       variables,
     );
-    await this.mailerService.sendEmail(
-      email,
-      contentHTML,
-      EmailSubject.UserEmailVerification,
-    );
+
+    try {
+      await this.mailerService.sendEmail(
+        email,
+        contentHTML,
+        EmailSubject.UserEmailVerification,
+      );
+    } catch (emailError) {
+      this.logger.error(
+        `Failed to send invitation email to ${email}: ${emailError.message}`,
+        emailError.stack,
+      );
+      throw new UserInvitationEmailNotSentException(
+        `Failed to send invitation email to ${email}`,
+      );
+    }
   }
 
   async getUserTenants(activeUser: ActiveUserData) {
