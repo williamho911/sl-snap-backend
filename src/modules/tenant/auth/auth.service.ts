@@ -65,9 +65,7 @@ export class AuthService {
 
     // Log the generated OTP in development so devs can inspect it locally
     if (this.configService.isDevelopment) {
-      this.logger.debug(
-        `Generated OTP for ${email} — code: ${userOTP.code}, ref: ${userOTP.id}`,
-      );
+      this.logger.log(`OTP for ${email} — code: ${userOTP.code}, ref: ${userOTP.id}`);
     }
 
     const variables = {
