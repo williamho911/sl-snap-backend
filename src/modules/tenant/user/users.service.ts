@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Connection, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import { UserNotFoundException } from '../../../exceptions/user-not-found.exception';
@@ -41,14 +41,14 @@ import { getTenantConnection } from '../../tenancy/tenancy.utils';
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
-  private readonly connection: Connection;
+  private readonly connection: DataSource;
   private readonly usersRepository: Repository<User>;
   private readonly userTenantRepository: Repository<UserTenant>;
   private readonly userOTPRepository: Repository<UserOTP>;
   private readonly userInviteRepository: Repository<UserInvite>;
 
   constructor(
-    @Inject(CONNECTION) connection: Connection,
+    @Inject(CONNECTION) connection: DataSource,
     private readonly encryptionService: EncryptionService,
     private readonly proxyService: ProxyService,
     private readonly mailerService: MailerService,
