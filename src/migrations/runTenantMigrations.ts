@@ -18,7 +18,15 @@ async function runTenantedMigrations() {
     } as DataSourceOptions);
 
     await tenantDataSource.initialize();
-    await tenantDataSource.runMigrations();
+    const migrations = await tenantDataSource.runMigrations();
+
+    if (migrations.length > 0) {
+      console.log(`Successfully ran ${migrations.length} migration(s):`);
+      migrations.forEach((m) => console.log(`  - ${m.name}`));
+    } else {
+      console.log('No pending migrations to run. Database is up to date.');
+    }
+
     await tenantDataSource.destroy();
   } catch (error) {
     console.log(

@@ -3,7 +3,7 @@ import { FileStorageService } from '../../../shared/services/file-storage.servic
 import { ApiConfigService } from '../../../shared/services/api-config.service';
 import sanitize from 'sanitize-filename';
 import { v4 as uuidv4 } from 'uuid';
-import { Connection, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import {
   DocumentEntity,
@@ -91,7 +91,7 @@ export const getMimeTypeFileExtension = (mimeType: string): string => {
 export class DocumentService {
   private logger = new Logger(DocumentService.name);
 
-  private readonly connection: Connection;
+  private readonly connection: DataSource;
   private readonly documentRepository: Repository<DocumentEntity>;
   private readonly documentFieldRepository: Repository<DocumentFieldEntity>;
   private readonly documentFieldValueRepository: Repository<DocumentFieldValueEntity>;
@@ -101,7 +101,7 @@ export class DocumentService {
   private readonly kmsKeyId: string;
 
   constructor(
-    @Inject(CONNECTION) connection: Connection,
+    @Inject(CONNECTION) connection: DataSource,
     private fileStorage: FileStorageService,
     private config: ApiConfigService,
     private documentActivityProducer: DocumentActivityProducer,

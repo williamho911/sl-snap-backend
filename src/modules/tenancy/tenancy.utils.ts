@@ -1,11 +1,12 @@
-import type { Connection } from 'typeorm';
-import { createConnection, getConnectionManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
 import { Logger } from '@nestjs/common';
 
 import { connectionConfig, tenantConnectionConfig } from '../../connection';
 
 const logger = new Logger('TenancyUtils');
+
+const dataSources = new Map<string, DataSource>();
 
 const poolSize = (): number | undefined => {
   switch (process.env.NODE_ENV) {
@@ -14,9 +15,6 @@ const poolSize = (): number | undefined => {
     }
 
     default: {
-      // Optimized for 20 tenants across 3 ECS instances with db.t3.large (500 connections)
-      // Calculation: 500 max_connections * 0.8 / (3 instances * 20 tenants) ≈ 6.6
-      // Using 5 for balanced performance and connection efficiency
       return 5;
     }
   }
@@ -24,70 +22,63 @@ const poolSize = (): number | undefined => {
 
 export async function getTenantConnection(
   tenantName: string,
-): Promise<Connection> {
+): Promise<DataSource> {
   const connectionName = `tenant_${tenantName}`;
-  const connectionManager = getConnectionManager();
 
-  if (connectionManager.has(connectionName)) {
-    const connection = connectionManager.get(connectionName);
+  if (dataSources.has(connectionName)) {
+    const ds = dataSources.get(connectionName)!;
 
-    return connection.isConnected ? connection : connection.connect();
+    return ds.isInitialized ? ds : ds.initialize();
   }
 
-  return createConnection({
+  const ds = new DataSource({
     ...(tenantConnectionConfig as PostgresConnectionOptions),
     name: connectionName,
     schema: connectionName,
     poolSize: poolSize(),
   });
+
+  dataSources.set(connectionName, ds);
+  return ds.initialize();
 }
 
-export async function getPublicConnection() {
-  const connectionManager = getConnectionManager();
+export async function getPublicConnection(): Promise<DataSource> {
+  if (dataSources.has('public')) {
+    const ds = dataSources.get('public')!;
 
-  if (connectionManager.has('public')) {
-    const connection = connectionManager.get('public');
-
-    return connection.isConnected ? connection : connection.connect();
+    return ds.isInitialized ? ds : ds.initialize();
   }
 
-  return createConnection({
+  const ds = new DataSource({
     ...(connectionConfig as PostgresConnectionOptions),
     name: 'public',
     schema: 'public',
     poolSize: 10,
   });
+
+  dataSources.set('public', ds);
+  return ds.initialize();
 }
 
-/**
- * Generate a consistent numeric lock ID from a string
- * PostgreSQL advisory locks require bigint (64-bit integer)
- */
 function generateLockId(lockName: string): number {
   let hash = 0;
   for (let i = 0; i < lockName.length; i++) {
     const char = lockName.charCodeAt(i);
     hash = (hash << 5) - hash + char;
-    hash = hash & hash; // Convert to 32bit integer
+    hash = hash & hash;
   }
-  // Ensure positive integer within PostgreSQL bigint range
   return Math.abs(hash);
 }
 
-/**
- * Run migrations with distributed locking to prevent race conditions
- * across multiple ECS instances
- */
 export async function runMigrationsWithLock(
-  connection: Connection,
+  dataSource: DataSource,
   lockName: string,
 ): Promise<void> {
   const lockId = generateLockId(lockName);
   logger.log(`Attempting to acquire migration lock: ${lockName} (ID: ${lockId})`);
 
   try {
-    // Try to acquire PostgreSQL advisory lock (non-blocking check)
-    const lockResult = await connection.query(
+    const lockResult = await dataSource.query(
       'SELECT pg_try_advisory_lock($1) as acquired',
       [lockId],
     );
@@ -101,8 +92,7 @@ export async function runMigrationsWithLock(
 
     logger.log(`Migration lock acquired for: ${lockName}. Running migrations...`);
 
-    // Run migrations while holding the lock
-    const migrations = await connection.runMigrations({ transaction: 'all' });
+    const migrations = await dataSource.runMigrations({ transaction: 'all' });
 
     if (migrations.length > 0) {
       logger.log(
@@ -118,9 +108,8 @@ export async function runMigrationsWithLock(
     logger.error(`Migration error for ${lockName}:`, error);
     throw error;
   } finally {
-    // Always release the lock
     try {
-      await connection.query('SELECT pg_advisory_unlock($1)', [lockId]);
+      await dataSource.query('SELECT pg_advisory_unlock($1)', [lockId]);
       logger.log(`Migration lock released for: ${lockName}`);
     } catch (unlockError) {
       logger.error(`Failed to release migration lock for ${lockName}:`, unlockError);
@@ -128,21 +117,15 @@ export async function runMigrationsWithLock(
   }
 }
 
-/**
- * Get connection pool statistics for monitoring
- */
 export function getConnectionStats() {
-  const connectionManager = getConnectionManager();
-  const connections = connectionManager.connections;
-
-  return connections.map((conn) => {
-    const driver = conn.driver as any;
+  return Array.from(dataSources.values()).map((ds) => {
+    const driver = ds.driver as any;
     const master = driver?.master;
 
     return {
-      name: conn.name,
-      schema: (conn.options as any)?.schema || 'public',
-      isConnected: conn.isConnected,
+      name: ds.options.database,
+      schema: (ds.options as any)?.schema || 'public',
+      isConnected: ds.isInitialized,
       poolSize: master?.poolSize || 0,
       totalCount: master?.pool?.totalCount || 0,
       idleCount: master?.pool?.idleCount || 0,
@@ -151,25 +134,20 @@ export function getConnectionStats() {
   });
 }
 
-/**
- * Close all database connections gracefully
- */
 export async function closeAllConnections(): Promise<void> {
-  const connectionManager = getConnectionManager();
-  const connections = connectionManager.connections;
+  logger.log(`Closing ${dataSources.size} database connection(s)...`);
 
-  logger.log(`Closing ${connections.length} database connection(s)...`);
-
-  for (const connection of connections) {
-    if (connection.isConnected) {
+  for (const [name, ds] of dataSources) {
+    if (ds.isInitialized) {
       try {
-        await connection.close();
-        logger.log(`Closed connection: ${connection.name}`);
+        await ds.destroy();
+        logger.log(`Closed connection: ${name}`);
       } catch (error) {
-        logger.error(`Error closing connection ${connection.name}:`, error);
+        logger.error(`Error closing connection ${name}:`, error);
       }
     }
   }
 
+  dataSources.clear();
   logger.log('All database connections closed');
 }

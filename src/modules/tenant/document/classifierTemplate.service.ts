@@ -3,7 +3,7 @@ import {
   Logger,
   NotFoundException
 } from '@nestjs/common';
-import { Connection, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Inject } from '@nestjs/common';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import {
@@ -19,7 +19,7 @@ export class ClassifierTemplateService {
   private readonly logger = new Logger(ClassifierTemplateService.name);
   private readonly classifierTemplateRepository: Repository<ClassifierTemplateEntity>;
 
-  constructor(@Inject(CONNECTION) private readonly connection: Connection) {
+  constructor(@Inject(CONNECTION) private readonly connection: DataSource) {
     try {
       this.classifierTemplateRepository = this.connection.getRepository(
         ClassifierTemplateEntity,

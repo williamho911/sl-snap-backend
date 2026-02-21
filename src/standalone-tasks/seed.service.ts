@@ -99,6 +99,6 @@ export class SeedService {
       }
     }
 
-    await connection.close();
+    await connection.destroy();
   }
 }

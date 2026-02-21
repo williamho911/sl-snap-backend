@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Connection, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { LLMModelEntity } from './entities/llm-model.entity';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 
@@ -8,7 +8,7 @@ export class TenantSettingsService {
   private logger = new Logger(TenantSettingsService.name);
   private readonly llmModelRepository: Repository<LLMModelEntity>;
 
-  constructor(@Inject(CONNECTION) private readonly connection: Connection) {
+  constructor(@Inject(CONNECTION) private readonly connection: DataSource) {
     if (this.connection) {
       this.llmModelRepository = this.connection.getRepository(LLMModelEntity);
     }
