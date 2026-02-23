@@ -45,6 +45,49 @@ Open API docs (when ENABLE_DOCUMENTATION=true) at:
 
 http://localhost:3000/documentation
 
+## Creating the first user (superuser)
+
+`yarn setup:init` creates a default superuser. To create a superuser with your own email:
+
+```sh
+SUPERUSER_EMAIL=your-email@example.com yarn superuser:init
+```
+
+The account is created on the `cmrs` tenant. You can override all defaults with env vars:
+
+| Variable              | Default        |
+|-----------------------|----------------|
+| `SUPERUSER_EMAIL`     | *(see script)* |
+| `SUPERUSER_PASSWORD`  | *(see script)* |
+| `DEFAULT_TENANT`      | `cmrs`         |
+
+## OTP emails in local development
+
+In production the app sends OTP codes via AWS SES. Locally, email sending is controlled by `NODE_ENV`:
+
+| `NODE_ENV`    | Behaviour                                              |
+|---------------|--------------------------------------------------------|
+| `test`        | Email is silently skipped — OTP is **not** logged      |
+| `development` | Email is **not** sent but the full payload (including the OTP) is printed to the server console |
+| anything else | Email is sent via SES (requires valid AWS credentials) |
+
+Set `NODE_ENV=development` in your `.env` to see OTPs locally.
+
+After triggering a sign-in, grab the OTP from the running server logs:
+
+```sh
+# if the dev server is running in the foreground, look for the "OTP for" line.
+# if you're running it in the background you can tail the output:
+yarn start:dev 2>&1 | grep -oP 'code: \K\d{6}'
+```
+
+You can also query the database directly:
+
+```sh
+docker exec postgres psql -U central -d development \
+  -c "SELECT code FROM tenant_cmrs.user_otps ORDER BY created_at DESC LIMIT 1;"
+```
+
 ## Migration and tenant notes
 
 - `yarn migration:run:public` — apply migrations in `src/migrations/public` (public schema).
@@ -83,5 +126,3 @@ You can also build and run the provided Docker image using the included `Dockerf
 - Get the app running locally following the Quick start above.
 - Run `yarn setup:init` then `yarn task:seed` and `yarn superuser:init` to initialize sample tenants and accounts.
 - Add tests for new features and open a small PR labelled with the issue number.
-
-If you'd like, I can add a convenience script (e.g. `scripts/setup-dev.sh`) that runs the full sequence for first-time developers and add a CI job that smoke-tests migrations & initialization against a fresh DB.

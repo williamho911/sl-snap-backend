@@ -103,3 +103,9 @@ db-data
 .vuepress/dist
 
 pgdata
+
+# Compressed archives
+*.tar.gz
+
+# macOS resource fork files
+._*
