@@ -12,6 +12,7 @@ export interface ClassificationJobPayload {
   process_all_batches?: boolean;
   save_to_database?: boolean;
   column_mapping?: Record<string, string | null>;
+  tenant_slug: string;
 }
 
 export interface ClassificationJobResponse {
@@ -188,6 +189,9 @@ export class ClassifierService {
         formData.append('column_mapping', JSON.stringify(payload.column_mapping));
         this.logger.log(`📄 Column mapping: ${JSON.stringify(payload.column_mapping)}`);
       }
+
+      // Tenant slug for OpenSearch indexing (required)
+      formData.append('tenant_slug', payload.tenant_slug);
 
       // Make the request to classifier service
       const response = await this.httpClient.post(

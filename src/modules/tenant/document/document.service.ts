@@ -509,6 +509,7 @@ export class DocumentService {
           process_all_batches: true,
           save_to_database: true,
           column_mapping: document.columnMapping || undefined,  // Pass column_mapping directly
+          tenant_slug: ContextProvider.getTenantNameSpace(),
         });
 
       this.logger.log(
