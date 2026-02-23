@@ -24,6 +24,11 @@ import moment from 'moment';
 import 'moment-timezone';
 import { closeAllConnections } from './modules/tenancy/tenancy.utils';
 
+// Force node-postgres to parse "timestamp without time zone" as UTC
+// so the process TZ setting doesn't shift stored UTC values.
+import pgTypes from 'pg-types';
+pgTypes.setTypeParser(1114, (str: string) => new Date(str + 'Z'));
+
 export async function bootstrap(): Promise<NestExpressApplication> {
   const timezone = process.env.TZ || 'Asia/Hong_Kong';
   moment.tz.setDefault(timezone);
