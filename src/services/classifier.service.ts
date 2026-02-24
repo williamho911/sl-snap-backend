@@ -140,7 +140,7 @@ export class ClassifierService {
     try {
       this.logger.log('🔄 Queuing S3 classification job...');
       this.logger.log(
-        `📊 Payload: s3_file_key=${payload.s3_file_key}, batch_size=${payload.batch_size || 100}`,
+        `📊 Payload: s3_file_key=${payload.s3_file_key}, batch_size=${payload.batch_size || 250}`,
       );
 
       // Create form data as required by the FastAPI endpoint
@@ -170,7 +170,7 @@ export class ClassifierService {
       }
 
       // Optional configuration parameters with defaults
-      formData.append('batch_size', String(payload.batch_size || 100));
+      formData.append('batch_size', String(payload.batch_size || 250));
       formData.append(
         'process_all_batches',
         String(payload.process_all_batches !== false),

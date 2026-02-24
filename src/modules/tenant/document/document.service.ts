@@ -482,7 +482,6 @@ export class DocumentService {
         sentimentPrompt = prompts.sentimentPrompt;
         categoryPrompt = prompts.categoryPrompt;
         productPrompt = prompts.productPrompt;
-        
         this.logger.log('✅ Built prompts from template');
       } else {
         this.logger.log('📝 Using provided prompts');
@@ -505,7 +504,7 @@ export class DocumentService {
           sentiment_prompt: sentimentPrompt,
           category_prompt: categoryPrompt,
           product_prompt: productPrompt,
-          batch_size: 100,
+          batch_size: 250,
           process_all_batches: true,
           save_to_database: true,
           column_mapping: document.columnMapping || undefined,  // Pass column_mapping directly
