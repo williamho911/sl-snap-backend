@@ -1,29 +1,66 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
-import { tenantConnectionConfig } from '../connection';
+import { connectionConfig, tenantConnectionConfig } from '../connection';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const defaultSchema = 'tenant_cmrs';
 revertLastTenantMigration().catch((err) => {
   throw err;
 });
 
 async function revertLastTenantMigration() {
-  try {
-    const tenantDataSource = new DataSource({
-      ...tenantConnectionConfig,
-      schema: defaultSchema,
-    } as DataSourceOptions);
+  // Step 1: Connect to public schema to fetch all tenants
+  const publicDataSource = new DataSource({
+    ...connectionConfig,
+    schema: 'public',
+  } as DataSourceOptions);
 
-    await tenantDataSource.initialize();
-    await tenantDataSource.undoLastMigration();
+  await publicDataSource.initialize();
 
-    console.log('Successfully reverted last tenant migration.');
+  const tenants: { slug: string }[] = await publicDataSource.query(
+    `SELECT slug FROM tenants WHERE is_active = true ORDER BY created_at ASC`,
+  );
 
-    await tenantDataSource.destroy();
-  } catch (error) {
-    console.log('Error reverting tenant migration:', error);
+  await publicDataSource.destroy();
+
+  if (tenants.length === 0) {
+    console.log(
+      'No tenants found. Run `yarn tenant:create` first to create a tenant.',
+    );
     process.exit(1);
   }
+
+  console.log(`Found ${tenants.length} tenant(s): ${tenants.map((t) => t.slug).join(', ')}\n`);
+
+  // Step 2: Revert last migration for each tenant schema
+  let hasErrors = false;
+
+  for (const tenant of tenants) {
+    const schemaName = `tenant_${tenant.slug}`;
+    console.log(`--- Reverting last migration for: ${schemaName} ---`);
+
+    try {
+      const tenantDataSource = new DataSource({
+        ...tenantConnectionConfig,
+        schema: schemaName,
+      } as DataSourceOptions);
+
+      await tenantDataSource.initialize();
+      await tenantDataSource.undoLastMigration();
+
+      console.log(`  Successfully reverted last migration.`);
+
+      await tenantDataSource.destroy();
+    } catch (error) {
+      console.error(`  Error reverting migration for ${schemaName}:`, error);
+      hasErrors = true;
+    }
+  }
+
+  if (hasErrors) {
+    console.error('\nSome tenant migration reverts failed. Check errors above.');
+    process.exit(1);
+  }
+
+  console.log('\nAll tenant migration reverts completed successfully.');
 }
