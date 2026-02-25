@@ -5,9 +5,9 @@ import FormData from 'form-data';
 export interface ClassificationJobPayload {
   s3_file_key: string;
   dataset_name: string;
-  sentiment_prompt?: string;
-  category_prompt?: string;
-  product_prompt?: string;
+  sentiment_prompt: string;
+  category_prompt: string;
+  product_prompt: string;
   batch_size?: number;
   process_all_batches?: boolean;
   save_to_database?: boolean;
@@ -149,25 +149,10 @@ export class ClassifierService {
       // Required field
       formData.append('s3_file_key', payload.s3_file_key);
 
-      // Optional prompt fields
-      if (payload.sentiment_prompt) {
-        formData.append('sentiment_prompt', payload.sentiment_prompt);
-        this.logger.log(
-          `📝 Sentiment prompt length: ${payload.sentiment_prompt.length}`,
-        );
-      }
-      if (payload.category_prompt) {
-        formData.append('category_prompt', payload.category_prompt);
-        this.logger.log(
-          `📂 Category prompt length: ${payload.category_prompt.length}`,
-        );
-      }
-      if (payload.product_prompt) {
-        formData.append('product_prompt', payload.product_prompt);
-        this.logger.log(
-          `🏷️ Product prompt length: ${payload.product_prompt.length}`,
-        );
-      }
+      // Classification prompts (required — from user-defined classifier template)
+      formData.append('sentiment_prompt', payload.sentiment_prompt);
+      formData.append('category_prompt', payload.category_prompt);
+      formData.append('product_prompt', payload.product_prompt);
 
       // Optional configuration parameters with defaults
       formData.append('batch_size', String(payload.batch_size || 250));
