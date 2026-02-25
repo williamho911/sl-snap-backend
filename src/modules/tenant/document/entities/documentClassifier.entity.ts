@@ -1,7 +1,8 @@
-import { Column, Entity, OneToOne, JoinColumn } from 'typeorm';
+import { Column, Entity, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
 import { Base } from '../../../../common/entities/abstract.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { DocumentEntity } from './document.entity';
+import { ClassifierTemplateEntity } from './classifierTemplate.entity';
 
 @Entity({ name: 'document_classifiers' })
 export class DocumentClassifierEntity extends Base {
@@ -50,6 +51,18 @@ export class DocumentClassifierEntity extends Base {
   })
   @Column({ name: 'task_id', nullable: true })
   taskId?: string;
+
+  // Foreign key to classifier template
+  @ApiProperty({
+    description: 'Reference to the classifier template used',
+    required: false,
+  })
+  @Column({ name: 'classifier_template_id', nullable: true })
+  classifierTemplateId?: string;
+
+  @ManyToOne(() => ClassifierTemplateEntity, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'classifier_template_id' })
+  classifierTemplate?: ClassifierTemplateEntity;
 
   // Foreign key to document
   @ApiProperty({

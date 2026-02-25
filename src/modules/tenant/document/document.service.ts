@@ -186,15 +186,20 @@ export class DocumentService {
     const { skip, take } = params;
     const [items, count] = await this.documentRepository
       .createQueryBuilder('document')
+      .leftJoinAndSelect('document.classifier', 'classifier')
+      .leftJoinAndSelect('classifier.classifierTemplate', 'classifierTemplate')
       .orderBy('document.createdAt', 'DESC')
       .skip(skip)
       .take(take)
       .getManyAndCount();
 
-    // Add friendly file extension to each document
+    // Add friendly file extension and classifier template info to each document
     const itemsWithFileType = items.map((item) => ({
       ...item,
       fileType: getMimeTypeFileExtension(item.mime),
+      classifierTemplateId: item.classifier?.classifierTemplateId,
+      classifierTemplateName: item.classifier?.classifierTemplate?.templateName,
+      classifier: undefined, // Don't leak full classifier entity to frontend
     }));
 
     return { items: itemsWithFileType, count };
@@ -531,6 +536,7 @@ export class DocumentService {
           documentId: params.documentId,
           documentKey: document.key,
           taskId: taskId,
+          classifierTemplateId: params.templateId || undefined,
         }),
       );
 
@@ -578,6 +584,7 @@ export class DocumentService {
       // Step 1: Find the document classifier record to get task_id
       const classifier = await this.documentClassifierRepository.findOne({
         where: { documentId: params.documentId },
+        relations: ['classifierTemplate'],
       });
 
       if (!classifier) {
@@ -621,6 +628,13 @@ export class DocumentService {
           id: classifier.id,
           taskId: classifier.taskId,
           datasetIdentifier: classifier.datasetIdentifier,
+          classifierTemplateId: classifier.classifierTemplateId,
+          classifierTemplate: classifier.classifierTemplate
+            ? {
+                id: classifier.classifierTemplate.id,
+                templateName: classifier.classifierTemplate.templateName,
+              }
+            : undefined,
           createdAt: classifier.createdAt,
           updatedAt: classifier.updatedAt,
         },

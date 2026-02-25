@@ -3,6 +3,7 @@ import { Base } from '../../../../common/entities/abstract.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { DocumentStatusEnum } from './documentField.entity';
 import type { ClassificationSchemaEntity } from '../../classification-schema/entities/classification-schema.entity';
+import type { DocumentClassifierEntity } from './documentClassifier.entity';
 
 @Entity({ name: 'documents' })
 export class DocumentEntity extends Base {
@@ -66,6 +67,10 @@ export class DocumentEntity extends Base {
   @ApiProperty({ description: 'Column mapping configuration (e.g., {"uid": "ID", "comment_message": "Text"})' })
   @Column({ type: 'jsonb', nullable: true, name: 'column_mapping' })
   columnMapping?: Record<string, string | null>;
+
+  // Reverse relation to document classifier
+  @OneToOne('DocumentClassifierEntity', 'document')
+  classifier?: DocumentClassifierEntity;
 }
 
 @Entity({ name: 'document_fields' })
