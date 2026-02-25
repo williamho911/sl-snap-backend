@@ -15,13 +15,16 @@ async function revertLastTenantMigration() {
     schema: 'public',
   } as DataSourceOptions);
 
-  await publicDataSource.initialize();
+  let tenants: { slug: string }[];
+  try {
+    await publicDataSource.initialize();
 
-  const tenants: { slug: string }[] = await publicDataSource.query(
-    `SELECT slug FROM tenants WHERE is_active = true ORDER BY created_at ASC`,
-  );
-
-  await publicDataSource.destroy();
+    tenants = await publicDataSource.query(
+      `SELECT slug FROM public.tenants WHERE is_active = true AND deleted_at IS NULL ORDER BY created_at ASC`,
+    );
+  } finally {
+    await publicDataSource.destroy();
+  }
 
   if (tenants.length === 0) {
     console.log(
@@ -39,21 +42,21 @@ async function revertLastTenantMigration() {
     const schemaName = `tenant_${tenant.slug}`;
     console.log(`--- Reverting last migration for: ${schemaName} ---`);
 
-    try {
-      const tenantDataSource = new DataSource({
-        ...tenantConnectionConfig,
-        schema: schemaName,
-      } as DataSourceOptions);
+    const tenantDataSource = new DataSource({
+      ...tenantConnectionConfig,
+      schema: schemaName,
+    } as DataSourceOptions);
 
+    try {
       await tenantDataSource.initialize();
       await tenantDataSource.undoLastMigration();
 
       console.log(`  Successfully reverted last migration.`);
-
-      await tenantDataSource.destroy();
     } catch (error) {
       console.error(`  Error reverting migration for ${schemaName}:`, error);
       hasErrors = true;
+    } finally {
+      await tenantDataSource.destroy();
     }
   }
 
