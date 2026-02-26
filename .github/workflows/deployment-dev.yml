@@ -178,7 +178,7 @@ jobs:
           # Uses compiled JS from dist/ (ts-node is not available in production image)
           # Dockerfile has no ENTRYPOINT, so command is the full execution
           jq --arg IMAGE "${{ steps.login-ecr.outputs.registry }}/${{ inputs.ECR_REPOSITORY_APP_DEV }}:${{ env.sha }}" \
-            '.containerDefinitions[0].command = ["sh", "-c", "./node_modules/.bin/typeorm migration:run -d dist/orm.config.js && node dist/migrations/runTenantMigrations.js"] | .containerDefinitions[0].image = $IMAGE' \
+            '.containerDefinitions[0].command = ["sh", "-c", "node dist/migrations/runPublicMigrations.js && node dist/migrations/runTenantMigrations.js"] | .containerDefinitions[0].image = $IMAGE' \
             task-definition.json > migration-task-def.json
 
           # Strip fields that are not allowed in register-task-definition
