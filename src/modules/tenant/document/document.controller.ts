@@ -295,11 +295,13 @@ export class DocumentController {
     @Param('documentId') documentId: string,
     @Body() payload: CreateDocumentClassifierDto,
     @ActiveUser('id') userId: string,
+    @ActiveUser('role') userRole: string,
   ) {
     return await this.documentService.createDocumentClassifier({
       ...payload,
       documentId,
       userId,
+      userRole,
     });
   }
 

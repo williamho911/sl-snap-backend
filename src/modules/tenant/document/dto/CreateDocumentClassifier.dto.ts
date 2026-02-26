@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsString, IsOptional, IsIn } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateDocumentClassifierDto {
@@ -57,4 +57,18 @@ export class CreateDocumentClassifierDto {
     required: false,
   })
   taskId?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn([
+    'gemini/gemini-2.5-flash',
+    'gemini/gemini-2.5-flash-lite',
+    'gemini/gemini-3-flash-preview',
+  ])
+  @ApiProperty({
+    description: 'LLM model to use for classification (super admin only)',
+    example: 'gemini/gemini-2.5-flash',
+    required: false,
+  })
+  llmModel?: string;
 }

@@ -199,6 +199,7 @@ export class DocumentService {
       fileType: getMimeTypeFileExtension(item.mime),
       classifierTemplateId: item.classifier?.classifierTemplateId,
       classifierTemplateName: item.classifier?.classifierTemplate?.templateName,
+      llmModel: item.classifier?.llmModel,
       classifier: undefined, // Don't leak full classifier entity to frontend
     }));
 
@@ -427,10 +428,12 @@ export class DocumentService {
     datasetIdentifier: string;
     documentId: string;
     userId: string;
+    userRole: string;
     templateId?: string;
     sentimentPrompt?: string;
     categoryPrompt?: string;
     productPrompt?: string;
+    llmModel?: string;
   }) {
     this.logger.log(
       '🚀 Starting document classifier creation for document:',
@@ -498,7 +501,16 @@ export class DocumentService {
         productPrompt = params.productPrompt;
       }
 
-      // Step 4: Call external classifier service to queue classification job
+      // Step 4: Determine effective LLM model (only super admins can override)
+      const DEFAULT_LLM_MODEL = 'gemini/gemini-2.5-flash';
+      const effectiveModel =
+        params.userRole === 'superuser' && params.llmModel
+          ? params.llmModel
+          : DEFAULT_LLM_MODEL;
+
+      this.logger.log(`🤖 Using LLM model: ${effectiveModel}`);
+
+      // Step 5: Call external classifier service to queue classification job
       this.logger.log('🔄 Calling external classifier service...');
       this.logger.log('Product Analysis', productPrompt, categoryPrompt);
 
@@ -512,8 +524,9 @@ export class DocumentService {
           batch_size: 250,
           process_all_batches: true,
           save_to_database: true,
-          column_mapping: document.columnMapping || undefined,  // Pass column_mapping directly
+          column_mapping: document.columnMapping || undefined,
           tenant_slug: ContextProvider.getTenantNameSpace(),
+          model_name: effectiveModel,
         });
 
       this.logger.log(
@@ -521,12 +534,12 @@ export class DocumentService {
         classificationResult,
       );
 
-      // Step 5: Extract task_id from response
+      // Step 6: Extract task_id from response
       const taskId =
         classificationResult.job_id || classificationResult.task_id;
       this.logger.log(`💾 Saving classifier record with task_id: ${taskId}`);
 
-      // Step 6: Save classifier record in database with task_id
+      // Step 7: Save classifier record in database with task_id
       const classifier = await this.documentClassifierRepository.save(
         this.documentClassifierRepository.create({
           datasetIdentifier: params.datasetIdentifier,
@@ -537,10 +550,11 @@ export class DocumentService {
           documentKey: document.key,
           taskId: taskId,
           classifierTemplateId: params.templateId || undefined,
+          llmModel: effectiveModel,
         }),
       );
 
-      // Step 7: Update document status to PROCESSING
+      // Step 8: Update document status to PROCESSING
       await this.documentRepository.update(params.documentId, {
         status: DocumentStatusEnum.PROCESSING,
       });
@@ -635,6 +649,7 @@ export class DocumentService {
                 templateName: classifier.classifierTemplate.templateName,
               }
             : undefined,
+          llmModel: classifier.llmModel,
           createdAt: classifier.createdAt,
           updatedAt: classifier.updatedAt,
         },
