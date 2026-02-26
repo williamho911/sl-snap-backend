@@ -14,6 +14,9 @@ export interface ClassificationJobPayload {
   column_mapping?: Record<string, string | null>;
   tenant_slug: string;
   model_name?: string;
+  sentiment_options?: string[];
+  category_options?: string[];
+  product_options?: string[];
 }
 
 export interface ClassificationJobResponse {
@@ -183,6 +186,17 @@ export class ClassifierService {
 
       // Tenant slug for OpenSearch indexing (required)
       formData.append('tenant_slug', payload.tenant_slug);
+
+      // Template config names for filter options
+      if (payload.sentiment_options) {
+        formData.append('sentiment_options', JSON.stringify(payload.sentiment_options));
+      }
+      if (payload.category_options) {
+        formData.append('category_options', JSON.stringify(payload.category_options));
+      }
+      if (payload.product_options) {
+        formData.append('product_options', JSON.stringify(payload.product_options));
+      }
 
       // Make the request to classifier service
       const response = await this.httpClient.post(
