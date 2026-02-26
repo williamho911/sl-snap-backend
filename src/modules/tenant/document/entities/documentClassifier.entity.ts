@@ -52,6 +52,14 @@ export class DocumentClassifierEntity extends Base {
   @Column({ name: 'task_id', nullable: true })
   taskId?: string;
 
+  @ApiProperty({
+    description: 'LLM model used for classification',
+    example: 'gemini/gemini-2.5-flash',
+    required: false,
+  })
+  @Column({ name: 'llm_model', nullable: true })
+  llmModel?: string;
+
   // Foreign key to classifier template
   @ApiProperty({
     description: 'Reference to the classifier template used',

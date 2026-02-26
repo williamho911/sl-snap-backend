@@ -13,6 +13,7 @@ export interface ClassificationJobPayload {
   save_to_database?: boolean;
   column_mapping?: Record<string, string | null>;
   tenant_slug: string;
+  model_name?: string;
 }
 
 export interface ClassificationJobResponse {
@@ -173,6 +174,11 @@ export class ClassifierService {
       if (payload.column_mapping) {
         formData.append('column_mapping', JSON.stringify(payload.column_mapping));
         this.logger.log(`📄 Column mapping: ${JSON.stringify(payload.column_mapping)}`);
+      }
+
+      // Optional model name for LLM selection
+      if (payload.model_name) {
+        formData.append('model_name', payload.model_name);
       }
 
       // Tenant slug for OpenSearch indexing (required)
