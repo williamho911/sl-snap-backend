@@ -478,6 +478,10 @@ export class DocumentService {
       let categoryPrompt: string;
       let productPrompt: string;
 
+      let sentimentOptions: string[] | undefined;
+      let categoryOptions: string[] | undefined;
+      let productOptions: string[] | undefined;
+
       if (params.templateId) {
         this.logger.log(`🎯 Using template: ${params.templateId}`);
         const template = await this.classifierTemplateService.getTemplateById({
@@ -490,6 +494,12 @@ export class DocumentService {
         sentimentPrompt = prompts.sentimentPrompt;
         categoryPrompt = prompts.categoryPrompt;
         productPrompt = prompts.productPrompt;
+
+        // Extract config names for filter options
+        sentimentOptions = template.sentimentConfig?.map(s => s.name);
+        categoryOptions = template.categoryConfig?.map(c => c.name);
+        productOptions = template.productConfig?.map(p => p.name);
+
         this.logger.log('✅ Built prompts from template');
       } else {
         this.logger.log('📝 Using provided prompts');
@@ -527,6 +537,9 @@ export class DocumentService {
           column_mapping: document.columnMapping || undefined,
           tenant_slug: ContextProvider.getTenantNameSpace(),
           model_name: effectiveModel,
+          sentiment_options: sentimentOptions,
+          category_options: categoryOptions,
+          product_options: productOptions,
         });
 
       this.logger.log(
