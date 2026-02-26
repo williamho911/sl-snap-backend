@@ -367,13 +367,13 @@ export class ClassifierTemplateService {
       .map((cat, index) => `**${index + 1}. ${cat.name}**: ${cat.description}`)
       .join('\n    ');
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified financial topics and their criteria. Include the category ID for the classification. If the discussion does not fit any category, classify it as "Unsure"
+    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified topics and their criteria. Include the category ID for the classification.
+
+    **Important:** You MUST always assign one of the categories listed below. Always pick the closest matching category even if the fit is not perfect. Never invent new categories.
 
     ### **Categories:**
 
     ${categoriesList}
-
-    If the post is unclear or does not fit into any of the above categories. then set category_id: 999 & category_name: Unsure
 
     Use this structure to accurately classify each line.
 
@@ -406,7 +406,7 @@ export class ClassifierTemplateService {
 
     ${productsList}
 
-    If the post is unclear or does not fit into any of the above product categories. then set product_id: 9999 & product_name: Unsure
+    **Important:** You MUST always assign one of the products listed above. Always pick the closest matching product even if the fit is not perfect. Never invent new product names.
 
     **IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.**
 
