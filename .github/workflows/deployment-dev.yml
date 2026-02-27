@@ -237,7 +237,10 @@ jobs:
           if [ "$EXIT_CODE" != "0" ]; then
             echo "::error::Migration failed with exit code $EXIT_CODE"
 
-            # Fetch the last 50 lines of logs for debugging
+            # Wait for CloudWatch logs to flush after task stops
+            sleep 5
+
+            # Fetch migration logs from the beginning for debugging
             # Log stream format: {stream-prefix}/{container-name}/{task-id}
             TASK_ID=$(echo ${{ env.TASK_ARN }} | awk -F'/' '{print $NF}')
             LOG_GROUP="${{ env.FULL_SERVICE_NAME }}-log-group"
@@ -247,7 +250,8 @@ jobs:
               --region ${{ inputs.REGION }} \
               --log-group-name "$LOG_GROUP" \
               --log-stream-name "$LOG_STREAM" \
-              --limit 50 \
+              --limit 200 \
+              --start-from-head \
               --query 'events[*].message' \
               --output text 2>/dev/null || echo "(Could not fetch logs)"
             echo "--- End of logs ---"
