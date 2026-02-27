@@ -13,7 +13,6 @@ import {
 import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { GetClassificationSchemaListDto } from './dto/GetClassificationSchemaList.dto';
 import { ClassificationSchemaService } from './classification-schema.service';
-import { Public } from '../../../common/decorators/public.decorator';
 import { ClassificationSchemaCreateDto } from './dto/ClassificationSchemaCreate.dto';
 import { ClassificationSchemaEditDto } from './dto/ClassificationSchemaEdit.dto';
 import { ClassificationSchemaCreateChildDto } from './dto/ClassificationSchemaCreateChild.dto';
@@ -29,8 +28,7 @@ export class ClassificationSchemaController {
   ) {}
 
   @Get()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getPaginatedClassificationSchemas(
     @Query() query: GetClassificationSchemaListDto,
   ) {
@@ -42,23 +40,20 @@ export class ClassificationSchemaController {
   }
 
   @Get('all')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getAllClassificationSchemas() {
     return this.classificationSchemaService.getAllClassificationSchemas();
   }
 
   // Tree-specific endpoints (must come before :id route)
   @Get('tree')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getClassificationSchemaTree() {
     return this.classificationSchemaService.getClassificationSchemaTree();
   }
 
   @Get(':parentId/children')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getClassificationSchemaChildren(@Param('parentId') parentId: string) {
     const parent = parentId === 'root' ? null : parentId;
     return this.classificationSchemaService.getClassificationSchemaChildren(
@@ -67,8 +62,7 @@ export class ClassificationSchemaController {
   }
 
   @Get(':nodeId/ancestors')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getClassificationSchemaAncestors(@Param('nodeId') nodeId: string) {
     return this.classificationSchemaService.getClassificationSchemaAncestors(
       nodeId,
@@ -76,15 +70,13 @@ export class ClassificationSchemaController {
   }
 
   @Get(':id')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getClassificationSchemaById(@Param('id') id: string) {
     return this.classificationSchemaService.getClassificationSchemaById(id);
   }
 
   @Post()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async createClassificationSchema(
     @Body() payload: ClassificationSchemaCreateDto,
   ) {
@@ -94,8 +86,7 @@ export class ClassificationSchemaController {
   }
 
   @Patch()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async updateClassificationSchema(
     @Body() payload: ClassificationSchemaEditDto,
   ) {
@@ -105,16 +96,14 @@ export class ClassificationSchemaController {
   }
 
   @Delete(':id')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async deleteClassificationSchema(@Param('id') id: string) {
     await this.classificationSchemaService.deleteClassificationSchema(id);
     return { message: 'Classification schema deleted successfully' };
   }
 
   @Post('create-child')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async createChildClassificationSchema(
     @Body() payload: ClassificationSchemaCreateChildDto,
   ) {
@@ -124,8 +113,7 @@ export class ClassificationSchemaController {
   }
 
   @Post('move-node')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async moveClassificationSchemaNode(
     @Body() payload: ClassificationSchemaMoveNodeDto,
   ) {

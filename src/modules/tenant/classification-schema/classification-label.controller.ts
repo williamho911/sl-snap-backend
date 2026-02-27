@@ -10,7 +10,6 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ClassificationLabelService } from './classification-label.service';
-import { Public } from '../../../common/decorators/public.decorator';
 import { ClassificationLabelCreateDto } from './dto/ClassificationLabelCreate.dto';
 import { ClassificationLabelEditDto } from './dto/ClassificationLabelEdit.dto';
 import { Roles } from '../../../decorators/roles.decorator';
@@ -22,15 +21,13 @@ export class ClassificationLabelController {
   constructor(private classificationLabelService: ClassificationLabelService) {}
 
   @Get()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getSchemaLabels(@Param('schemaId') schemaId: string) {
     return this.classificationLabelService.getSchemaLabels(schemaId);
   }
 
   @Get(':labelId')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getLabelById(
     @Param('schemaId') schemaId: string,
     @Param('labelId') labelId: string,
@@ -39,8 +36,7 @@ export class ClassificationLabelController {
   }
 
   @Post()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async createLabel(
     @Param('schemaId') schemaId: string,
     @Body() payload: ClassificationLabelCreateDto,
@@ -49,8 +45,7 @@ export class ClassificationLabelController {
   }
 
   @Patch(':labelId')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async updateLabel(
     @Param('schemaId') schemaId: string,
     @Param('labelId') labelId: string,
@@ -64,8 +59,7 @@ export class ClassificationLabelController {
   }
 
   @Delete(':labelId')
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   async deleteLabel(
     @Param('schemaId') schemaId: string,
     @Param('labelId') labelId: string,

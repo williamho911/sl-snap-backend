@@ -9,6 +9,8 @@ import { Public } from '../../../common/decorators/public.decorator';
 import type { ActiveUserDto } from '../../../common/dto/ActiveUser.dto';
 import { DeleteUserDto } from './dto/DeleteUser.dto';
 import { UpdateUserDto } from './dto/UpdateUser.dto';
+import { Roles } from '../../../decorators/roles.decorator';
+import { RoleName } from './users.constant';
 
 @Controller('user')
 export class UsersController {
@@ -18,6 +20,7 @@ export class UsersController {
   ) {}
 
   @Get('ping')
+  @Roles(RoleName.Superuser)
   async redisHealth() {
     await this.redisService.set('ABC', 'value');
     return await this.redisService.get('ABC');
@@ -30,8 +33,9 @@ export class UsersController {
   }
 
   @Get()
-  async findAll() {
-    return await this.usersService.findAll();
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async findAll(@ActiveUser('role') userRole: string) {
+    return await this.usersService.findAll(userRole);
   }
 
   @Get('/user-tenants')
@@ -47,18 +51,33 @@ export class UsersController {
   }
 
   @Post('invite')
-  async createUserInvite(@Body() payload: UserInviteDto) {
-    // Service handles all cases: active confirmed user (reject),
-    // soft-deleted user (restore), unconfirmed user (re-invite), new user (create)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async createUserInvite(
+    @Body() payload: UserInviteDto,
+    @ActiveUser('role') userRole: string,
+  ) {
+    // Only superuser can set isInternal — strip it for other roles
+    if (userRole !== RoleName.Superuser) {
+      payload.isInternal = undefined;
+    }
     return this.usersService.createUserInvite(payload);
   }
 
   @Patch()
-  async updateUser(@Body() payload: UpdateUserDto) {
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async updateUser(
+    @Body() payload: UpdateUserDto,
+    @ActiveUser('role') userRole: string,
+  ) {
+    // Only superuser can set isInternal — strip it for other roles
+    if (userRole !== RoleName.Superuser) {
+      payload.isInternal = undefined;
+    }
     await this.usersService.updateUser(payload);
   }
 
   @Delete('delete')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async deleteUser(
     @Body() payload: DeleteUserDto,
     @ActiveUser() activeUser: ActiveUserDto,

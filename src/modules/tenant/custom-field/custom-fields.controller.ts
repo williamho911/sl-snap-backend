@@ -11,7 +11,6 @@ import {
 import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { GetCustomFieldListDto } from './dto/GetCustomFieldList.dto';
 import { CustomFieldsService } from './custom-fields.service';
-import { Public } from '../../../common/decorators/public.decorator';
 import { CustomFieldCreateDto } from './dto/CustomFieldCreate.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
@@ -23,8 +22,7 @@ export class CustomFieldsController {
   constructor(private customFieldService: CustomFieldsService) {}
 
   @Get()
-  @Public()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser)
   getPaginatedCustomFields(@Query() query: GetCustomFieldListDto) {
     const { skip, take } = getPaginationRequestParams(query);
     return this.customFieldService.getPaginatedCustomFields({
@@ -34,7 +32,7 @@ export class CustomFieldsController {
   }
 
   @Post()
-  @Public()
+  @Roles(RoleName.Superuser)
   async createCustomField(@Body() payload: CustomFieldCreateDto) {
     await this.customFieldService.createCustomField(payload);
   }

@@ -1,5 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEmail, IsIn, IsNotEmpty, MaxLength } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  MaxLength,
+} from 'class-validator';
 import { RoleName } from '../users.constant';
 
 export class UserInviteDto {
@@ -18,4 +26,8 @@ export class UserInviteDto {
 
   @IsArray()
   tenants?: string[];
+
+  @IsBoolean()
+  @IsOptional()
+  isInternal?: boolean;
 }

@@ -1,4 +1,11 @@
-import { IsArray, IsIn, IsNotEmpty, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsUUID,
+} from 'class-validator';
 import { RoleName } from '../users.constant';
 
 export class UpdateUserDto {
@@ -13,4 +20,8 @@ export class UpdateUserDto {
   @IsArray()
   @IsOptional()
   tenants?: string[];
+
+  @IsBoolean()
+  @IsOptional()
+  isInternal?: boolean;
 }

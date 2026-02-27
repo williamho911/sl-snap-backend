@@ -58,7 +58,7 @@ export class TenantsController {
   }
 
   @Patch(':tenantId/quota')
-  // @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
   updateTenantQuota(@Param('tenantId') tenantId: string) {
     return this.tenantsService.updateTenantQuota(tenantId);
   }
