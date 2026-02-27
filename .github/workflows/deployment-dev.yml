@@ -213,6 +213,11 @@ jobs:
             --query 'tasks[0].taskArn' \
             --output text)
 
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" == "None" ]; then
+            echo "::error::Failed to start migration task — run-task returned no task ARN"
+            exit 1
+          fi
+
           echo "TASK_ARN=$TASK_ARN" >> $GITHUB_ENV
           echo "Migration task started: $TASK_ARN"
 
