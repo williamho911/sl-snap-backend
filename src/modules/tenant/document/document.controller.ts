@@ -49,7 +49,7 @@ export class DocumentController {
   // ============================================================================
 
   @Post('/classifier-templates')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async createClassifierTemplate(
     @Body() payload: CreateClassifierTemplateDto,
     @ActiveUser('id') userId: string,
@@ -75,7 +75,7 @@ export class DocumentController {
   }
 
   @Get('/classifier-templates')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getClassifierTemplates(
     @Query() filters: GetClassifierTemplateListDto,
     @ActiveUser('id') userId: string,
@@ -89,7 +89,7 @@ export class DocumentController {
   }
 
   @Get('/classifier-templates/:templateId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getClassifierTemplate(
     @Param('templateId') templateId: string,
     @ActiveUser('id') userId: string,
@@ -103,7 +103,7 @@ export class DocumentController {
   }
 
   @Put('/classifier-templates/:templateId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async updateClassifierTemplate(
     @Param('templateId') templateId: string,
     @Body() payload: UpdateClassifierTemplateDto,
@@ -132,7 +132,7 @@ export class DocumentController {
   }
 
   @Delete('/classifier-templates/:templateId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async deleteClassifierTemplate(
     @Param('templateId') templateId: string,
     @ActiveUser('id') userId: string,
@@ -151,7 +151,7 @@ export class DocumentController {
   // ============================================================================
 
   @Post('/column-mapping/preview')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getPreviewMapping(
     @Body() payload: { s3_key: string; preview_rows?: number; document_id: string },
   ) {
@@ -163,7 +163,7 @@ export class DocumentController {
   }
 
   @Post('/column-mapping/confirm')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async confirmColumnMapping(
     @Body() payload: {
       document_id: string;
@@ -182,27 +182,27 @@ export class DocumentController {
   }
 
   @Get('/column-mapping/:documentId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getColumnMapping(@Param('documentId') documentId: string) {
     // Get column mapping from document entity in cmrs-backend
     return await this.documentService.getColumnMapping(documentId);
   }
 
   @Delete('/column-mapping/:documentId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async deleteColumnMapping(@Param('documentId') documentId: string) {
     // Delete column mapping from document entity in cmrs-backend
     return await this.documentService.deleteColumnMapping(documentId);
   }
 
   @Get('/column-mapping-field-info')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getFieldInfo() {
     return await this.classifierService.getFieldInfo();
   }
 
   @Post('/:fileUUID')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FilesInterceptor('files'))
   @ApiBody({ type: DocumentUploadPayload })
@@ -215,7 +215,7 @@ export class DocumentController {
   }
 
   @Get()
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getPaginatedDocuments(@Query() query: GetDocumentListDto) {
     const { skip, take } = getPaginationRequestParams(query);
     return this.documentService.getPaginatedDocuments({
@@ -225,25 +225,25 @@ export class DocumentController {
   }
 
   @Get('/:documentId')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getDocumentById(@Param('documentId') documentId: string) {
     return this.documentService.getDocument(documentId);
   }
 
   @Get('/:documentId/mappings')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getMappingsByDocumentId(@Param('documentId') documentId: string) {
     return this.documentService.getMappingsByDocumentId(documentId);
   }
 
   @Get('/:documentFieldId/fields')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getDocumentFields(@Param('documentFieldId') documentFieldId: string) {
     return this.documentService.getDocumentFields(documentFieldId);
   }
 
   @Get('/:documentFieldId/mapped-values')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getPaginatedDocumentFieldValues(
     @Query() query: GetDocumentFieldValueListDto,
     @Param('documentFieldId') documentFieldId: string,
@@ -259,7 +259,7 @@ export class DocumentController {
   }
 
   @Post('/:documentId/mappings/create')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async createDocumentFieldMappings(
     @Param('documentId') documentId: string,
     @Body() payload: DocumentFieldMappingDto[],
@@ -268,7 +268,7 @@ export class DocumentController {
   }
 
   @Put('/:documentId/classification-schema')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async updateDocumentClassificationSchema(
     @Param('documentId') documentId: string,
     @Body('classificationSchemaId') classificationSchemaId: string,
@@ -280,7 +280,7 @@ export class DocumentController {
   }
 
   @Get('/:documentId/with-classification')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getDocumentWithClassificationSchema(
     @Param('documentId') documentId: string,
   ) {
@@ -290,7 +290,7 @@ export class DocumentController {
   }
 
   @Post('/:documentId/classifiers')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async createDocumentClassifier(
     @Param('documentId') documentId: string,
     @Body() payload: CreateDocumentClassifierDto,
@@ -306,7 +306,7 @@ export class DocumentController {
   }
 
   @Get('/:documentId/classifiers/job-results')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getClassifierJobResults(
     @Param('documentId') documentId: string,
     @ActiveUser('id') userId: string,
@@ -318,7 +318,7 @@ export class DocumentController {
   }
 
   @Get('/:documentId/classifiers/invalid-records')
-  @Roles(RoleName.Superuser, RoleName.Admin)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getInvalidRecords(
     @Param('documentId') documentId: string,
     @Query('limit') limit?: number,

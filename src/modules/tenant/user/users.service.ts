@@ -62,15 +62,20 @@ export class UsersService {
     this.userTenantRepository = connection.getRepository(UserTenant);
   }
 
-  async findAll() {
-    const roles = [RoleName.UserAdmin, RoleName.User];
-
+  async findAll(callerRole?: string) {
     const query = this.usersRepository
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.userTenants', 'userTenants')
-      .where('user.role IN (:...roles)', { roles })
-      .andWhere('user.isInternal = :isInternal', { isInternal: false })
       .orderBy('user.createdAt', 'DESC');
+
+    // Superuser sees all roles; others only see user_admin and user
+    if (callerRole === RoleName.Superuser) {
+      // No role filter — see everyone
+    } else {
+      const roles = [RoleName.UserAdmin, RoleName.User];
+      query.andWhere('user.role IN (:...roles)', { roles });
+      query.andWhere('user.isInternal = :isInternal', { isInternal: false });
+    }
 
     const result = await query.getMany();
 
@@ -197,7 +202,7 @@ export class UsersService {
   }
 
   async updateUser(payload: UpdateUserDto) {
-    const { role, id, tenants } = payload;
+    const { role, id, tenants, isInternal } = payload;
     const updateUser = await this.findOneByIdOrFail(id);
     if (updateUser) {
       await this.userTenantRepository.delete({ userId: id });
@@ -209,6 +214,9 @@ export class UsersService {
         );
       }
       updateUser.role = role;
+      if (isInternal !== undefined) {
+        updateUser.isInternal = isInternal;
+      }
       await this.usersRepository.save(updateUser);
       await this.redisService.del(`user-${updateUser.id}`);
     }
@@ -294,6 +302,9 @@ export class UsersService {
       // Re-invite or restore the user: update invitation token and sync role/tenants
       user = existingUser;
       user.role = role;
+      if (userInvite.isInternal !== undefined) {
+        user.isInternal = userInvite.isInternal;
+      }
       // Restore soft-deleted user
       if (isSoftDeleted) {
         user.deletedAt = null;
@@ -349,6 +360,9 @@ export class UsersService {
       user = new User();
       user.role = role;
       user.email = email;
+      if (userInvite.isInternal) {
+        user.isInternal = true;
+      }
       const tenantSet = new Set(userInvite.tenants || []);
 
       if (tenantSet.size) {
