@@ -317,6 +317,18 @@ export class DocumentController {
     });
   }
 
+  @Delete('/:documentId/classifiers/cancel')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async cancelClassifierJob(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.cancelClassifierJob({
+      documentId,
+      userId,
+    });
+  }
+
   @Get('/:documentId/classifiers/invalid-records')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getInvalidRecords(
