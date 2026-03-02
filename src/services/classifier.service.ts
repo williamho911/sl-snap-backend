@@ -363,14 +363,27 @@ export class ClassifierService {
       this.logger.log(`Job cancellation response: ${JSON.stringify(response.data)}`);
       return response.data;
     } catch (error: any) {
-      this.logger.error(`Failed to cancel job ${jobId}:`, error?.response?.data || error?.message);
+      this.logger.error(`❌ Failed to cancel job ${jobId}:`, error);
 
       if (error?.response) {
+        this.logger.error(
+          `HTTP ${error.response.status}: ${error.response.statusText}`,
+        );
+        this.logger.error('Response data:', error.response.data);
         throw new Error(
-          `Cancel job error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+          `Cancel job error: ${error.response.status} - ${error.response.data?.detail || error.response.data?.message || error.response.statusText}`,
+        );
+      } else if (error?.request) {
+        this.logger.error('No response received from classifier service');
+        throw new Error(
+          'Classifier service unavailable - no response received',
+        );
+      } else {
+        this.logger.error('Request setup error:', error?.message);
+        throw new Error(
+          `Cancel job request error: ${error?.message || 'Unknown error'}`,
         );
       }
-      throw new Error(`Cancel job request error: ${error?.message || 'Unknown error'}`);
     }
   }
 

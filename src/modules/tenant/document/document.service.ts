@@ -636,7 +636,7 @@ export class DocumentService {
       this.logger.log('✅ Job results retrieved successfully');
 
       // Step 3: Sync document status based on job status
-      if (jobResults.status && ['SUCCESS', 'COMPLETED'].includes(jobResults.status.toUpperCase())) {
+      if (jobResults.status && ['SUCCESS', 'COMPLETED', 'FINISHED'].includes(jobResults.status.toUpperCase())) {
         this.logger.log(`Job completed successfully, updating document status to COMPLETED`);
 
         await this.documentRepository.update(params.documentId, {
