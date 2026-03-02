@@ -5,6 +5,7 @@ export enum DocumentStatusEnum {
   PENDING = 'pending',
   PROCESSING = 'processing',
   COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
 }
 
 @Entity({ name: 'document_field_values' })

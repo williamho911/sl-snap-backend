@@ -635,15 +635,19 @@ export class DocumentService {
 
       this.logger.log('✅ Job results retrieved successfully');
 
-      // Step 3: Update document status if job completed successfully
+      // Step 3: Sync document status based on job status
       if (jobResults.status && ['SUCCESS', 'COMPLETED'].includes(jobResults.status.toUpperCase())) {
-        this.logger.log(`🎉 Job completed successfully, updating document status to COMPLETED`);
-        
+        this.logger.log(`Job completed successfully, updating document status to COMPLETED`);
+
         await this.documentRepository.update(params.documentId, {
           status: DocumentStatusEnum.COMPLETED,
         });
-        
-        this.logger.log('✅ Document status updated to COMPLETED');
+      } else if (jobResults.status && ['REVOKED', 'CANCELLED'].includes(jobResults.status.toUpperCase())) {
+        this.logger.log(`Job was cancelled, updating document status to CANCELLED`);
+
+        await this.documentRepository.update(params.documentId, {
+          status: DocumentStatusEnum.CANCELLED,
+        });
       }
 
       // Step 4: Return combined information
@@ -682,6 +686,43 @@ export class DocumentService {
         'Unknown error occurred while getting classifier job results',
       );
     }
+  }
+
+  async cancelClassifierJob(params: { documentId: string; userId: string }) {
+    this.logger.log(
+      'Cancelling classifier job for document:',
+      params.documentId,
+    );
+
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
+    if (!classifier) {
+      throw new Error(
+        `No classifier found for document ${params.documentId}`,
+      );
+    }
+
+    if (!classifier.taskId) {
+      throw new Error(
+        `No task_id found for document ${params.documentId} classifier`,
+      );
+    }
+
+    const result = await this.classifierService.cancelJob(classifier.taskId);
+
+    if (result.cancelled) {
+      await this.documentRepository.update(params.documentId, {
+        status: DocumentStatusEnum.CANCELLED,
+      });
+    }
+
+    return {
+      document: { id: params.documentId },
+      taskId: classifier.taskId,
+      ...result,
+    };
   }
 
   async getInvalidRecords(params: {

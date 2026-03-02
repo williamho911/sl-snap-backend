@@ -352,6 +352,28 @@ export class ClassifierService {
     }
   }
 
+  async cancelJob(jobId: string): Promise<{ cancelled: boolean; message: string }> {
+    try {
+      this.logger.log(`Cancelling classification job: ${jobId}`);
+
+      const response = await this.httpClient.delete(
+        `/classifier/v1/classification/job/${jobId}`,
+      );
+
+      this.logger.log(`Job cancellation response: ${JSON.stringify(response.data)}`);
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`Failed to cancel job ${jobId}:`, error?.response?.data || error?.message);
+
+      if (error?.response) {
+        throw new Error(
+          `Cancel job error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      }
+      throw new Error(`Cancel job request error: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
   // ============================================================================
   // COLUMN MAPPING METHODS
   // ============================================================================
