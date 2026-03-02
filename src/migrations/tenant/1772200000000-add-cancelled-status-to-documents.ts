@@ -12,7 +12,7 @@ export class AddCancelledStatusToDocuments1772200000000 implements MigrationInte
     );
   }
 
-  public async down(queryRunner: QueryRunner): Promise<void> {
+  public async down(_queryRunner: QueryRunner): Promise<void> {
     // PostgreSQL does not support removing values from an enum.
     // To fully revert, you'd need to recreate the enum type, which
     // is destructive. Leaving 'cancelled' in place is safe.
