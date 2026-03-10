@@ -424,6 +424,51 @@ export class DocumentService {
     };
   }
 
+  async deleteDocument(params: { documentId: string; userId: string }) {
+    this.logger.log(`🗑️ Deleting document: ${params.documentId}`);
+
+    const document = await this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+
+    if (!document) {
+      throw new Error(`Document with ID ${params.documentId} not found`);
+    }
+
+    // Soft-delete the document (sets deletedAt via TypeORM @DeleteDateColumn)
+    await this.documentRepository.softRemove(document);
+    this.logger.log(`✅ Document soft-deleted: ${params.documentId}`);
+
+    // If there's a classifier with a dataset identifier, delete from classifier service
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
+    let classifierResult = null;
+    if (classifier?.datasetIdentifier) {
+      try {
+        const tenantSlug = ContextProvider.getTenantNameSpace();
+        classifierResult = await this.classifierService.deleteDataset(
+          classifier.datasetIdentifier,
+          tenantSlug,
+        );
+        this.logger.log(
+          `✅ Dataset deleted from classifier: ${classifier.datasetIdentifier}`,
+        );
+      } catch (error) {
+        this.logger.warn(
+          `⚠️ Failed to delete dataset from classifier (non-blocking): ${error}`,
+        );
+      }
+    }
+
+    return {
+      success: true,
+      documentId: params.documentId,
+      classifierResult,
+    };
+  }
+
   async createDocumentClassifier(params: {
     datasetIdentifier: string;
     documentId: string;
