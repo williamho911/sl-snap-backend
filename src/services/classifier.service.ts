@@ -610,6 +610,54 @@ export class ClassifierService {
   }
 
   // ============================================================================
+  // DATASET DELETE
+  // ============================================================================
+
+  async deleteDataset(
+    datasetIdentifier: string,
+    tenantSlug: string,
+  ): Promise<{
+    deleted: boolean;
+    dataset_name: string;
+    comments_deleted: number;
+    opensearch_deleted: number;
+  }> {
+    try {
+      this.logger.log(
+        `🗑️ Deleting dataset '${datasetIdentifier}' for tenant '${tenantSlug}'`,
+      );
+
+      const response = await this.httpClient.delete(
+        `/classifier/v1/datasets/${encodeURIComponent(datasetIdentifier)}`,
+        {
+          headers: {
+            'X-Tenant-Slug': tenantSlug,
+          },
+        },
+      );
+
+      this.logger.log('✅ Dataset deleted successfully from classifier');
+      return response.data;
+    } catch (error: any) {
+      this.logger.error('❌ Failed to delete dataset from classifier:', error);
+
+      if (error?.response) {
+        throw new Error(
+          `Delete dataset error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      } else if (error?.request) {
+        throw new Error(
+          'Classifier service unavailable - no response received',
+        );
+      } else {
+        throw new Error(
+          `Delete dataset request error: ${error?.message || 'Unknown error'}`,
+        );
+      }
+    }
+  }
+
+  // ============================================================================
   // DATASET METHODS (Charts, Filters, UID Lookup)
   // ============================================================================
 

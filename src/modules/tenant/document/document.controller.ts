@@ -201,6 +201,18 @@ export class DocumentController {
     return await this.classifierService.getFieldInfo();
   }
 
+  @Delete('/:documentId')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async deleteDocument(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.deleteDocument({
+      documentId,
+      userId,
+    });
+  }
+
   @Post('/:fileUUID')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   @ApiConsumes('multipart/form-data')
