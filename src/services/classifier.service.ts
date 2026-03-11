@@ -639,6 +639,19 @@ export class ClassifierService {
       this.logger.log('✅ Dataset deleted successfully from classifier');
       return response.data;
     } catch (error: any) {
+      // 404 = dataset doesn't exist in classifier, nothing to clean up
+      if (error?.response?.status === 404) {
+        this.logger.log(
+          `Dataset '${datasetIdentifier}' not found in classifier (already deleted or never classified)`,
+        );
+        return {
+          deleted: true,
+          dataset_name: datasetIdentifier,
+          comments_deleted: 0,
+          opensearch_deleted: 0,
+        };
+      }
+
       this.logger.error('❌ Failed to delete dataset from classifier:', error);
 
       if (error?.response) {
