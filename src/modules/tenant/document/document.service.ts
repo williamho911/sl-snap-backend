@@ -445,15 +445,15 @@ export class DocumentService {
     });
 
     let classifierResult = null;
-    if (classifier?.datasetIdentifier) {
+    if (classifier?.documentKey) {
       try {
         const tenantSlug = ContextProvider.getTenantNameSpace();
         classifierResult = await this.classifierService.deleteDataset(
-          classifier.datasetIdentifier,
+          classifier.documentKey,
           tenantSlug,
         );
         this.logger.log(
-          `✅ Dataset deleted from classifier: ${classifier.datasetIdentifier}`,
+          `✅ Dataset deleted from classifier: ${classifier.documentKey}`,
         );
       } catch (error) {
         this.logger.warn(
