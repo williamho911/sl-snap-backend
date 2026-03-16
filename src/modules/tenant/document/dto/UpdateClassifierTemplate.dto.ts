@@ -63,36 +63,40 @@ export class UpdateClassifierTemplateDto {
   productConfig?: ClassifierConfigDto[];
 
   @ApiProperty({
-    description: 'Introduction text for the classification prompt',
+    description: 'Prompt configuration for sentiment classification',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  introduction?: string;
+  sentimentPromptConfig?: {
+    introduction?: string;
+    exampleInput?: string;
+    exampleOutput?: string;
+    priority?: string;
+  };
 
   @ApiProperty({
-    description: 'Example input for the classification prompt',
+    description: 'Prompt configuration for category classification',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  exampleInput?: string;
+  categoryPromptConfig?: {
+    introduction?: string;
+    exampleInput?: string;
+    exampleOutput?: string;
+    priority?: string;
+  };
 
   @ApiProperty({
-    description: 'Example output for the classification prompt',
+    description: 'Prompt configuration for product classification',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  exampleOutput?: string;
-
-  @ApiProperty({
-    description: 'Priority instruction for the classification prompt',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  priority?: string;
+  productPromptConfig?: {
+    introduction?: string;
+    exampleInput?: string;
+    exampleOutput?: string;
+    priority?: string;
+  };
 
   @ApiProperty({
     description: 'Whether this template should be public',

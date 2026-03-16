@@ -9,6 +9,7 @@ import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import {
   ClassifierTemplateEntity,
   ClassifierConfig,
+  PromptConfig,
 } from './entities/classifierTemplate.entity';
 import { CreateClassifierTemplateDto } from './dto/CreateClassifierTemplate.dto';
 import { UpdateClassifierTemplateDto } from './dto/UpdateClassifierTemplate.dto';
@@ -59,10 +60,9 @@ export class ClassifierTemplateService {
       sentimentConfig: templateData.sentimentConfig,
       categoryConfig: templateData.categoryConfig,
       productConfig: templateData.productConfig,
-      introduction: templateData.introduction,
-      exampleInput: templateData.exampleInput,
-      exampleOutput: templateData.exampleOutput,
-      priority: templateData.priority,
+      sentimentPromptConfig: templateData.sentimentPromptConfig,
+      categoryPromptConfig: templateData.categoryPromptConfig,
+      productPromptConfig: templateData.productPromptConfig,
       createdByUserId: userId,
       tenantId,
       isPublic: templateData.isPublic || false,
@@ -257,17 +257,14 @@ export class ClassifierTemplateService {
       console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
       template.productConfig = updateData.productConfig;
     }
-    if (updateData.introduction !== undefined) {
-      template.introduction = updateData.introduction;
+    if (updateData.sentimentPromptConfig !== undefined) {
+      template.sentimentPromptConfig = updateData.sentimentPromptConfig;
     }
-    if (updateData.exampleInput !== undefined) {
-      template.exampleInput = updateData.exampleInput;
+    if (updateData.categoryPromptConfig !== undefined) {
+      template.categoryPromptConfig = updateData.categoryPromptConfig;
     }
-    if (updateData.exampleOutput !== undefined) {
-      template.exampleOutput = updateData.exampleOutput;
-    }
-    if (updateData.priority !== undefined) {
-      template.priority = updateData.priority;
+    if (updateData.productPromptConfig !== undefined) {
+      template.productPromptConfig = updateData.productPromptConfig;
     }
 
     console.log('🔄 SERVICE: About to save template with data:', JSON.stringify({
@@ -330,23 +327,15 @@ export class ClassifierTemplateService {
   /**
    * Build prompts from template configuration (on-demand)
    */
-  buildPromptsFromTemplate(
-    template: ClassifierTemplateEntity,
-    promptConfig?: {
-      introduction?: string;
-      exampleInput?: string;
-      exampleOutput?: string;
-      priority?: string;
-    },
-  ): {
+  buildPromptsFromTemplate(template: ClassifierTemplateEntity): {
     sentimentPrompt: string;
     categoryPrompt: string;
     productPrompt: string;
   } {
     return {
-      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig, promptConfig),
-      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig, promptConfig),
-      productPrompt: this.buildProductPrompt(template.productConfig, promptConfig),
+      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig, template.sentimentPromptConfig),
+      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig, template.categoryPromptConfig),
+      productPrompt: this.buildProductPrompt(template.productConfig, template.productPromptConfig),
     };
   }
 
@@ -355,12 +344,7 @@ export class ClassifierTemplateService {
    */
   buildSentimentPrompt(
     sentiments: ClassifierConfig[],
-    promptConfig?: {
-      introduction?: string;
-      exampleInput?: string;
-      exampleOutput?: string;
-      priority?: string;
-    },
+    promptConfig?: PromptConfig,
   ): string {
     const introduction = promptConfig?.introduction ||
       `You are a sentiment analyst. Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), perform sentiment analysis on each record.`;
@@ -409,12 +393,7 @@ Using the classification framework outlined above, please analyze each entry in 
    */
   buildCategoryPrompt(
     categories: ClassifierConfig[],
-    promptConfig?: {
-      introduction?: string;
-      exampleInput?: string;
-      exampleOutput?: string;
-      priority?: string;
-    },
+    promptConfig?: PromptConfig,
   ): string {
     const introduction = promptConfig?.introduction ||
       `You are a topic classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category for each record.`;
@@ -463,12 +442,7 @@ Using the classification framework outlined above, please analyze each entry in 
    */
   buildProductPrompt(
     products: ClassifierConfig[],
-    promptConfig?: {
-      introduction?: string;
-      exampleInput?: string;
-      exampleOutput?: string;
-      priority?: string;
-    },
+    promptConfig?: PromptConfig,
   ): string {
     const introduction = promptConfig?.introduction ||
       `You are a product classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), classify each record into the most relevant product category. Focus on identifying whether the content involves {brand_name} and its services or products.`;

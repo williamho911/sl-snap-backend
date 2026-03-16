@@ -7,6 +7,13 @@ export interface ClassifierConfig {
   description: string;
 }
 
+export interface PromptConfig {
+  introduction?: string;
+  exampleInput?: string;
+  exampleOutput?: string;
+  priority?: string;
+}
+
 @Entity({ name: 'classifier_templates' })
 export class ClassifierTemplateEntity extends Base {
   @ApiProperty({
@@ -63,32 +70,25 @@ export class ClassifierTemplateEntity extends Base {
   productConfig: ClassifierConfig[];
 
   @ApiProperty({
-    description: 'Introduction text for the classification prompt',
+    description: 'Prompt configuration for sentiment classification',
     required: false,
   })
-  @Column({ type: 'text', nullable: true })
-  introduction?: string;
+  @Column({ type: 'json', name: 'sentiment_prompt_config', nullable: true })
+  sentimentPromptConfig?: PromptConfig;
 
   @ApiProperty({
-    description: 'Example input for the classification prompt',
+    description: 'Prompt configuration for category classification',
     required: false,
   })
-  @Column({ type: 'text', name: 'example_input', nullable: true })
-  exampleInput?: string;
+  @Column({ type: 'json', name: 'category_prompt_config', nullable: true })
+  categoryPromptConfig?: PromptConfig;
 
   @ApiProperty({
-    description: 'Example output for the classification prompt',
+    description: 'Prompt configuration for product classification',
     required: false,
   })
-  @Column({ type: 'text', name: 'example_output', nullable: true })
-  exampleOutput?: string;
-
-  @ApiProperty({
-    description: 'Priority instruction for the classification prompt',
-    required: false,
-  })
-  @Column({ type: 'text', nullable: true })
-  priority?: string;
+  @Column({ type: 'json', name: 'product_prompt_config', nullable: true })
+  productPromptConfig?: PromptConfig;
 
   @ApiProperty({
     description: 'ID of the user who created this template',
