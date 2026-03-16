@@ -356,6 +356,15 @@ export class ClassifierTemplateService {
       )
       .join('\n\n');
 
+    const exclusions = sentiments
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
+
     const exampleInputSection = promptConfig?.exampleInput?.trim()
       ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : '';
@@ -373,7 +382,7 @@ ${introduction}
 </Introduction>
 
 ${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
@@ -405,6 +414,15 @@ Using the classification framework outlined above, please analyze each entry in 
       )
       .join('\n\n');
 
+    const exclusions = categories
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
+
     const exampleInputSection = promptConfig?.exampleInput?.trim()
       ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : '';
@@ -422,7 +440,7 @@ ${introduction}
 </Introduction>
 
 ${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
@@ -454,6 +472,15 @@ Using the classification framework outlined above, please analyze each entry in 
       )
       .join('\n\n');
 
+    const exclusions = products
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
+
     const exampleInputSection = promptConfig?.exampleInput?.trim()
       ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : '';
@@ -471,7 +498,7 @@ ${introduction}
 </Introduction>
 
 ${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier

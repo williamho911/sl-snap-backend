@@ -5,6 +5,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export interface ClassifierConfig {
   name: string;
   description: string;
+  exclusion?: string;
 }
 
 export interface PromptConfig {
