@@ -35,8 +35,8 @@
     },
     {
       "name": "Irrelevant",
-      "description": "Content that does not relate to specific HSBC banking services, including: general HSBC financial performance news without reference to specific corporate banking services, graduate/job-seeking content (management trainee programs, internship applications, campus recruitment), and content related to HSBC sponsorship for exhibitions or events.",
-      "exclusion": "Any content that discusses actual HSBC banking products or services (either commercial or personal). If content mentions Corporate Banking or CMB in the context of actual banking services, it must not be classified as Irrelevant."
+      "description": "Content that does not relate to specific HSBC banking services, including: general HSBC financial performance news without reference to specific corporate banking services; graduate/job-seeking content (管培生, 留学生求职, 投行实习, 金融求职, 校园招聘, graduate programs, internship applications, campus recruitment, university students applying for HSBC jobs) — this must be classified as Irrelevant even if it mentions Corporate Banking or CMB; and content related to HSBC sponsorship for exhibitions or events.",
+      "exclusion": "Any content that discusses actual HSBC banking products or services (either commercial or personal), unless the content is primarily about graduate programs, internships, or job-seeking, which must always be classified as Irrelevant regardless of banking mentions."
     }
   ],
   "categoryPromptConfig": {
