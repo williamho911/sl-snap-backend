@@ -390,14 +390,14 @@ ${introduction}
 
 ${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
-<Output format>
+<Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
 - sentiment_scores: A dictionary with keys for each sentiment above, each mapped to a score between 0 and 1 (1 = 100% confidence)
 - main_sentiment: The sentiment with the highest score
 
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
-</Output format>
+</Formatted JSON Output>
 
 <Closing Instruction>
 Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
@@ -444,14 +444,14 @@ ${introduction}
 
 ${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
-<Output format>
+<Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
 - category_id: The 1-based index of the matched category
 - category_name: The name of the matched category
 
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
-</Output format>
+</Formatted JSON Output>
 
 <Closing Instruction>
 Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
@@ -498,7 +498,7 @@ ${introduction}
 
 ${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
-<Output format>
+<Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
 - product_id: The 1-based index of the matched product
@@ -506,7 +506,7 @@ Return a JSON list with the following fields:
 
 IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
-</Output format>
+</Formatted JSON Output>
 
 <Closing Instruction>
 Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
