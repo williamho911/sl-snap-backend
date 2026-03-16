@@ -62,6 +62,33 @@ export class ClassifierTemplateEntity extends Base {
   @Column({ type: 'json', name: 'product_config' })
   productConfig: ClassifierConfig[];
 
+  @ApiProperty({
+    description: 'Introduction text for the classification prompt',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
+  introduction?: string;
+
+  @ApiProperty({
+    description: 'Example input for the classification prompt',
+    required: false,
+  })
+  @Column({ type: 'text', name: 'example_input', nullable: true })
+  exampleInput?: string;
+
+  @ApiProperty({
+    description: 'Example output for the classification prompt',
+    required: false,
+  })
+  @Column({ type: 'text', name: 'example_output', nullable: true })
+  exampleOutput?: string;
+
+  @ApiProperty({
+    description: 'Priority instruction for the classification prompt',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
+  priority?: string;
 
   @ApiProperty({
     description: 'ID of the user who created this template',

@@ -59,6 +59,10 @@ export class ClassifierTemplateService {
       sentimentConfig: templateData.sentimentConfig,
       categoryConfig: templateData.categoryConfig,
       productConfig: templateData.productConfig,
+      introduction: templateData.introduction,
+      exampleInput: templateData.exampleInput,
+      exampleOutput: templateData.exampleOutput,
+      priority: templateData.priority,
       createdByUserId: userId,
       tenantId,
       isPublic: templateData.isPublic || false,
@@ -253,6 +257,18 @@ export class ClassifierTemplateService {
       console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
       template.productConfig = updateData.productConfig;
     }
+    if (updateData.introduction !== undefined) {
+      template.introduction = updateData.introduction;
+    }
+    if (updateData.exampleInput !== undefined) {
+      template.exampleInput = updateData.exampleInput;
+    }
+    if (updateData.exampleOutput !== undefined) {
+      template.exampleOutput = updateData.exampleOutput;
+    }
+    if (updateData.priority !== undefined) {
+      template.priority = updateData.priority;
+    }
 
     console.log('🔄 SERVICE: About to save template with data:', JSON.stringify({
       id: template.id,
@@ -314,110 +330,202 @@ export class ClassifierTemplateService {
   /**
    * Build prompts from template configuration (on-demand)
    */
-  buildPromptsFromTemplate(template: ClassifierTemplateEntity): {
+  buildPromptsFromTemplate(
+    template: ClassifierTemplateEntity,
+    promptConfig?: {
+      introduction?: string;
+      exampleInput?: string;
+      exampleOutput?: string;
+      priority?: string;
+    },
+  ): {
     sentimentPrompt: string;
     categoryPrompt: string;
     productPrompt: string;
   } {
     return {
-      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig),
-      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig),
-      productPrompt: this.buildProductPrompt(template.productConfig),
+      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig, promptConfig),
+      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig, promptConfig),
+      productPrompt: this.buildProductPrompt(template.productConfig, promptConfig),
     };
   }
 
   /**
    * Build sentiment prompt from configuration
    */
-  buildSentimentPrompt(sentiments: ClassifierConfig[]): string {
-    const sentimentsList = sentiments
+  buildSentimentPrompt(
+    sentiments: ClassifierConfig[],
+    promptConfig?: {
+      introduction?: string;
+      exampleInput?: string;
+      exampleOutput?: string;
+      priority?: string;
+    },
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a sentiment analyst. Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), perform sentiment analysis on each record.`;
+
+    const labelDefinitions = sentiments
       .map(
-        (sent, index) => `**${index + 1}. ${sent.name}**: ${sent.description}`,
+        (sent) =>
+          `<${sent.name} Sentiment Definition>\n${sent.description}\n</${sent.name} Sentiment Definition>`,
       )
-      .join('\n    ');
+      .join('\n\n');
 
-    return `Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), 
-    perform sentiment analysis and spaminess detection. 
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    Return a JSON list with the following fields:
-    - uid: Unique identifier
-    - sentiment_scores: A dictionary with keys "Positive", "Neutral", and "Negative", each mapped to a score between 0 and 1 (1 = 100% confidence in classification)
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    ### **Sentiments:**
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    ${sentimentsList}
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- sentiment_scores: A dictionary with keys for each sentiment above, each mapped to a score between 0 and 1 (1 = 100% confidence)
+- main_sentiment: The sentiment with the highest score
 
-    Example response:
-      [
-        {
-          "uid": "...",
-          "sentiment_scores": {"Positive": 0.8, "Neutral": 0.1, "Negative": 0.1},
-          "main_sentiment": "..."
-        }
-      ]`;
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+</Output format>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 
   /**
    * Build category prompt from configuration
    */
-  buildCategoryPrompt(categories: ClassifierConfig[]): string {
-    const categoriesList = categories
-      .map((cat, index) => `**${index + 1}. ${cat.name}**: ${cat.description}`)
-      .join('\n    ');
+  buildCategoryPrompt(
+    categories: ClassifierConfig[],
+    promptConfig?: {
+      introduction?: string;
+      exampleInput?: string;
+      exampleOutput?: string;
+      priority?: string;
+    },
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a topic classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category for each record.`;
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified topics and their criteria. Include the category ID for the classification.
+    const labelDefinitions = categories
+      .map(
+        (cat) =>
+          `<${cat.name} Category Definition>\n${cat.description}\n</${cat.name} Category Definition>`,
+      )
+      .join('\n\n');
 
-    **Important:** You MUST always assign one of the categories listed below. Always pick the closest matching category even if the fit is not perfect. Never invent new categories.
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    ### **Categories:**
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    ${categoriesList}
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    Use this structure to accurately classify each line.
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- category_id: The 1-based index of the matched category
+- category_name: The name of the matched category
 
-    [
-        {
-        "uid": "...",
-        "category_id": "..",
-        "category_name": ".."
-        }
-    ]`;
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+
+[
+  {
+    "uid": "...",
+    "category_id": "..",
+    "category_name": ".."
+  }
+]
+</Output format>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 
   /**
    * Build product prompt from configuration
    */
-  buildProductPrompt(products: ClassifierConfig[]): string {
-    const productsList = products
+  buildProductPrompt(
+    products: ClassifierConfig[],
+    promptConfig?: {
+      introduction?: string;
+      exampleInput?: string;
+      exampleOutput?: string;
+      priority?: string;
+    },
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a product classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), classify each record into the most relevant product category. Focus on identifying whether the content involves {brand_name} and its services or products.`;
+
+    const labelDefinitions = products
       .map(
-        (prod, index) => `**${index + 1}. ${prod.name}**: ${prod.description}`,
+        (prod) =>
+          `<${prod.name} Product Definition>\n${prod.description}\n</${prod.name} Product Definition>`,
       )
-      .join('\n    ');
+      .join('\n\n');
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), classify each record into the most relevant product category. Include ONLY the product ID and product name for the classification.
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    **Important:** Focus on identifying whether the content involves {brand_name} Bank and its services or products.**
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    ### **Products:**
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    ${productsList}
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Important:** You MUST always assign one of the products listed above. Always pick the closest matching product even if the fit is not perfect. Never invent new product names.
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- product_id: The 1-based index of the matched product
+- product_name: The name of the matched product
 
-    **IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.**
+IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+[
+  {
+    "uid": "...",
+    "product_id": "..",
+    "product_name": ".."
+  }
+]
+</Output format>
 
-    [
-        {
-        "uid": "...",
-        "product_id": "..",
-        "product_name": ".."
-        }
-    ]`;
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 }

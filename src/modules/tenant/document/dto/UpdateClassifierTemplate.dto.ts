@@ -63,6 +63,38 @@ export class UpdateClassifierTemplateDto {
   productConfig?: ClassifierConfigDto[];
 
   @ApiProperty({
+    description: 'Introduction text for the classification prompt',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  introduction?: string;
+
+  @ApiProperty({
+    description: 'Example input for the classification prompt',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  exampleInput?: string;
+
+  @ApiProperty({
+    description: 'Example output for the classification prompt',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  exampleOutput?: string;
+
+  @ApiProperty({
+    description: 'Priority instruction for the classification prompt',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  priority?: string;
+
+  @ApiProperty({
     description: 'Whether this template should be public',
     required: false,
   })
