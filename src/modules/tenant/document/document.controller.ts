@@ -341,6 +341,30 @@ export class DocumentController {
     });
   }
 
+  @Post('/:documentId/classifiers/pause')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async pauseClassifierJob(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.pauseClassifierJob({
+      documentId,
+      userId,
+    });
+  }
+
+  @Post('/:documentId/classifiers/resume')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async resumeClassifierJob(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.resumeClassifierJob({
+      documentId,
+      userId,
+    });
+  }
+
   @Get('/:documentId/classifiers/invalid-records')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getInvalidRecords(
