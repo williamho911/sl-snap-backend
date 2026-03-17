@@ -245,15 +245,15 @@ export class ClassifierTemplateService {
     }
 
     // Update configurations if provided
-    if (updateData.sentimentConfig) {
+    if (updateData.sentimentConfig !== undefined) {
       console.log('🔄 SERVICE: Updating sentimentConfig:', JSON.stringify(updateData.sentimentConfig, null, 2));
       template.sentimentConfig = updateData.sentimentConfig;
     }
-    if (updateData.categoryConfig) {
+    if (updateData.categoryConfig !== undefined) {
       console.log('🔄 SERVICE: Updating categoryConfig:', JSON.stringify(updateData.categoryConfig, null, 2));
       template.categoryConfig = updateData.categoryConfig;
     }
-    if (updateData.productConfig) {
+    if (updateData.productConfig !== undefined) {
       console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
       template.productConfig = updateData.productConfig;
     }
