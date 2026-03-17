@@ -198,9 +198,9 @@ export class ClassifierService {
         formData.append('product_options', JSON.stringify(payload.product_options));
       }
 
-      // Make the request to classifier service
+      // Make the request to classifier service (resilient two-phase pipeline)
       const response = await this.httpClient.post(
-        '/classifier/v1/classification/queue-s3-classification',
+        '/classifier/v1/classification/queue-pipeline',
         formData,
         {
           headers: {
@@ -384,6 +384,48 @@ export class ClassifierService {
           `Cancel job request error: ${error?.message || 'Unknown error'}`,
         );
       }
+    }
+  }
+
+  // ============================================================================
+  // PIPELINE PAUSE / RESUME
+  // ============================================================================
+
+  async pauseJob(jobId: string): Promise<{ job_id: string; status: string; message: string }> {
+    try {
+      this.logger.log(`⏸️ Pausing pipeline job: ${jobId}`);
+      const response = await this.httpClient.post(
+        `/classifier/v1/classification/job/${jobId}/pause`,
+      );
+      this.logger.log(`✅ Pause response: ${JSON.stringify(response.data)}`);
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`❌ Failed to pause job ${jobId}:`, error);
+      if (error?.response) {
+        throw new Error(
+          `Pause job error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      }
+      throw new Error(`Pause job error: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
+  async resumeJob(jobId: string): Promise<{ job_id: string; status: string; message: string }> {
+    try {
+      this.logger.log(`▶️ Resuming pipeline job: ${jobId}`);
+      const response = await this.httpClient.post(
+        `/classifier/v1/classification/job/${jobId}/resume`,
+      );
+      this.logger.log(`✅ Resume response: ${JSON.stringify(response.data)}`);
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`❌ Failed to resume job ${jobId}:`, error);
+      if (error?.response) {
+        throw new Error(
+          `Resume job error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      }
+      throw new Error(`Resume job error: ${error?.message || 'Unknown error'}`);
     }
   }
 

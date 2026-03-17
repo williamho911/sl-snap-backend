@@ -5,6 +5,14 @@ import { ApiProperty } from '@nestjs/swagger';
 export interface ClassifierConfig {
   name: string;
   description: string;
+  exclusion?: string;
+}
+
+export interface PromptConfig {
+  introduction?: string;
+  exampleInput?: string;
+  exampleOutput?: string;
+  priority?: string;
 }
 
 @Entity({ name: 'classifier_templates' })
@@ -62,6 +70,26 @@ export class ClassifierTemplateEntity extends Base {
   @Column({ type: 'json', name: 'product_config' })
   productConfig: ClassifierConfig[];
 
+  @ApiProperty({
+    description: 'Prompt configuration for sentiment classification',
+    required: false,
+  })
+  @Column({ type: 'json', name: 'sentiment_prompt_config', nullable: true })
+  sentimentPromptConfig?: PromptConfig;
+
+  @ApiProperty({
+    description: 'Prompt configuration for category classification',
+    required: false,
+  })
+  @Column({ type: 'json', name: 'category_prompt_config', nullable: true })
+  categoryPromptConfig?: PromptConfig;
+
+  @ApiProperty({
+    description: 'Prompt configuration for product classification',
+    required: false,
+  })
+  @Column({ type: 'json', name: 'product_prompt_config', nullable: true })
+  productPromptConfig?: PromptConfig;
 
   @ApiProperty({
     description: 'ID of the user who created this template',

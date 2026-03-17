@@ -9,6 +9,7 @@ import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import {
   ClassifierTemplateEntity,
   ClassifierConfig,
+  PromptConfig,
 } from './entities/classifierTemplate.entity';
 import { CreateClassifierTemplateDto } from './dto/CreateClassifierTemplate.dto';
 import { UpdateClassifierTemplateDto } from './dto/UpdateClassifierTemplate.dto';
@@ -59,6 +60,9 @@ export class ClassifierTemplateService {
       sentimentConfig: templateData.sentimentConfig,
       categoryConfig: templateData.categoryConfig,
       productConfig: templateData.productConfig,
+      sentimentPromptConfig: templateData.sentimentPromptConfig,
+      categoryPromptConfig: templateData.categoryPromptConfig,
+      productPromptConfig: templateData.productPromptConfig,
       createdByUserId: userId,
       tenantId,
       isPublic: templateData.isPublic || false,
@@ -241,17 +245,26 @@ export class ClassifierTemplateService {
     }
 
     // Update configurations if provided
-    if (updateData.sentimentConfig) {
+    if (updateData.sentimentConfig !== undefined) {
       console.log('🔄 SERVICE: Updating sentimentConfig:', JSON.stringify(updateData.sentimentConfig, null, 2));
       template.sentimentConfig = updateData.sentimentConfig;
     }
-    if (updateData.categoryConfig) {
+    if (updateData.categoryConfig !== undefined) {
       console.log('🔄 SERVICE: Updating categoryConfig:', JSON.stringify(updateData.categoryConfig, null, 2));
       template.categoryConfig = updateData.categoryConfig;
     }
-    if (updateData.productConfig) {
+    if (updateData.productConfig !== undefined) {
       console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
       template.productConfig = updateData.productConfig;
+    }
+    if (updateData.sentimentPromptConfig !== undefined) {
+      template.sentimentPromptConfig = updateData.sentimentPromptConfig;
+    }
+    if (updateData.categoryPromptConfig !== undefined) {
+      template.categoryPromptConfig = updateData.categoryPromptConfig;
+    }
+    if (updateData.productPromptConfig !== undefined) {
+      template.productPromptConfig = updateData.productPromptConfig;
     }
 
     console.log('🔄 SERVICE: About to save template with data:', JSON.stringify({
@@ -320,104 +333,184 @@ export class ClassifierTemplateService {
     productPrompt: string;
   } {
     return {
-      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig),
-      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig),
-      productPrompt: this.buildProductPrompt(template.productConfig),
+      sentimentPrompt: this.buildSentimentPrompt(template.sentimentConfig, template.sentimentPromptConfig),
+      categoryPrompt: this.buildCategoryPrompt(template.categoryConfig, template.categoryPromptConfig),
+      productPrompt: this.buildProductPrompt(template.productConfig, template.productPromptConfig),
     };
   }
 
   /**
    * Build sentiment prompt from configuration
    */
-  buildSentimentPrompt(sentiments: ClassifierConfig[]): string {
-    const sentimentsList = sentiments
+  buildSentimentPrompt(
+    sentiments: ClassifierConfig[],
+    promptConfig?: PromptConfig,
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a sentiment analyst. Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), perform sentiment analysis on each record.`;
+
+    const labelDefinitions = sentiments
       .map(
-        (sent, index) => `**${index + 1}. ${sent.name}**: ${sent.description}`,
+        (sent) =>
+          `<${sent.name} Sentiment Definition>\n${sent.description}\n</${sent.name} Sentiment Definition>`,
       )
-      .join('\n    ');
+      .join('\n\n');
 
-    return `Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), 
-    perform sentiment analysis and spaminess detection. 
+    const exclusions = sentiments
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
 
-    Return a JSON list with the following fields:
-    - uid: Unique identifier
-    - sentiment_scores: A dictionary with keys "Positive", "Neutral", and "Negative", each mapped to a score between 0 and 1 (1 = 100% confidence in classification)
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
 
-    ### **Sentiments:**
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    ${sentimentsList}
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    **Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    Example response:
-      [
-        {
-          "uid": "...",
-          "sentiment_scores": {"Positive": 0.8, "Neutral": 0.1, "Negative": 0.1},
-          "main_sentiment": "..."
-        }
-      ]`;
+    return `<Introduction>
+${introduction}
+</Introduction>
+
+${labelDefinitions}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
+<Formatted JSON Output>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- sentiment_scores: A dictionary with keys for each sentiment above, each mapped to a score between 0 and 1 (1 = 100% confidence)
+- main_sentiment: The sentiment with the highest score
+
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+</Formatted JSON Output>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 
   /**
    * Build category prompt from configuration
    */
-  buildCategoryPrompt(categories: ClassifierConfig[]): string {
-    const categoriesList = categories
-      .map((cat, index) => `**${index + 1}. ${cat.name}**: ${cat.description}`)
-      .join('\n    ');
+  buildCategoryPrompt(
+    categories: ClassifierConfig[],
+    promptConfig?: PromptConfig,
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a topic classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category for each record.`;
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified topics and their criteria. Include the category ID for the classification.
+    const labelDefinitions = categories
+      .map(
+        (cat) =>
+          `<${cat.name} Category Definition>\n${cat.description}\n</${cat.name} Category Definition>`,
+      )
+      .join('\n\n');
 
-    **Important:** You MUST always assign one of the categories listed below. Always pick the closest matching category even if the fit is not perfect. Never invent new categories.
+    const exclusions = categories
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
 
-    ### **Categories:**
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
 
-    ${categoriesList}
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    Use this structure to accurately classify each line.
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    [
-        {
-        "uid": "...",
-        "category_id": "..",
-        "category_name": ".."
-        }
-    ]`;
+    return `<Introduction>
+${introduction}
+</Introduction>
+
+${labelDefinitions}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
+<Formatted JSON Output>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- category_id: The 1-based index of the matched category
+- category_name: The name of the matched category
+
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+</Formatted JSON Output>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 
   /**
    * Build product prompt from configuration
    */
-  buildProductPrompt(products: ClassifierConfig[]): string {
-    const productsList = products
+  buildProductPrompt(
+    products: ClassifierConfig[],
+    promptConfig?: PromptConfig,
+  ): string {
+    const introduction = promptConfig?.introduction ||
+      `You are a product classifier. Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), classify each record into the most relevant product category. Focus on identifying whether the content involves {brand_name} and its services or products.`;
+
+    const labelDefinitions = products
       .map(
-        (prod, index) => `**${index + 1}. ${prod.name}**: ${prod.description}`,
+        (prod) =>
+          `<${prod.name} Product Definition>\n${prod.description}\n</${prod.name} Product Definition>`,
       )
-      .join('\n    ');
+      .join('\n\n');
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), classify each record into the most relevant product category. Include ONLY the product ID and product name for the classification.
+    const exclusions = products
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n');
 
-    **Important:** Focus on identifying whether the content involves {brand_name} Bank and its services or products.**
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : '';
 
-    ### **Products:**
+    const exampleInputSection = promptConfig?.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
+      : '';
 
-    ${productsList}
+    const exampleOutputSection = promptConfig?.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : '';
 
-    **Important:** You MUST always assign one of the products listed above. Always pick the closest matching product even if the fit is not perfect. Never invent new product names.
+    const priorityLine = promptConfig?.priority?.trim()
+      ? `\n${promptConfig.priority.trim()}`
+      : '';
 
-    **IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.**
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+${labelDefinitions}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
+<Formatted JSON Output>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- product_id: The 1-based index of the matched product
+- product_name: The name of the matched product
 
-    [
-        {
-        "uid": "...",
-        "product_id": "..",
-        "product_name": ".."
-        }
-    ]`;
+IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+</Formatted JSON Output>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`;
   }
 }
