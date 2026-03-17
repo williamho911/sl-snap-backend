@@ -770,6 +770,32 @@ export class DocumentService {
     };
   }
 
+  async pauseClassifierJob(params: { documentId: string; userId: string }) {
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
+    if (!classifier?.taskId) {
+      throw new Error(`No classifier task found for document ${params.documentId}`);
+    }
+
+    const result = await this.classifierService.pauseJob(classifier.taskId);
+    return { document: { id: params.documentId }, taskId: classifier.taskId, ...result };
+  }
+
+  async resumeClassifierJob(params: { documentId: string; userId: string }) {
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
+    if (!classifier?.taskId) {
+      throw new Error(`No classifier task found for document ${params.documentId}`);
+    }
+
+    const result = await this.classifierService.resumeJob(classifier.taskId);
+    return { document: { id: params.documentId }, taskId: classifier.taskId, ...result };
+  }
+
   async getInvalidRecords(params: {
     documentId: string;
     limit: number;
