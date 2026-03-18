@@ -71,4 +71,13 @@ export class CreateDocumentClassifierDto {
     required: false,
   })
   llmModel?: string;
+
+  @IsOptional()
+  @IsString()
+  @ApiProperty({
+    description: 'Target dataset ID for append mode (appends records to existing dataset)',
+    example: 'uuid-of-existing-dataset',
+    required: false,
+  })
+  targetDatasetId?: string;
 }

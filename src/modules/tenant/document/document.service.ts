@@ -479,6 +479,7 @@ export class DocumentService {
     categoryPrompt?: string;
     productPrompt?: string;
     llmModel?: string;
+    targetDatasetId?: string;
   }) {
     this.logger.log(
       '🚀 Starting document classifier creation for document:',
@@ -518,7 +519,7 @@ export class DocumentService {
         );
       }
 
-      // Step 3: Resolve prompts from template or use provided prompts
+      // Step 3: Resolve prompts — inherit from existing dataset in append mode
       let sentimentPrompt: string;
       let categoryPrompt: string;
       let productPrompt: string;
@@ -527,7 +528,33 @@ export class DocumentService {
       let categoryOptions: string[] | undefined;
       let productOptions: string[] | undefined;
 
-      if (params.templateId) {
+      const DEFAULT_LLM_MODEL = 'gemini/gemini-2.5-flash';
+      let effectiveModel: string;
+
+      if (params.targetDatasetId) {
+        // APPEND MODE — inherit prompts, template, and model from the original dataset's classifier
+        this.logger.log(`📎 Append mode: inheriting config from dataset "${params.datasetIdentifier}"`);
+        const originalClassifier = await this.documentClassifierRepository.findOne({
+          where: { datasetIdentifier: params.datasetIdentifier },
+          order: { createdAt: 'DESC' },
+        });
+
+        if (!originalClassifier) {
+          throw new Error(
+            `Cannot append: no existing classifier found for dataset "${params.datasetIdentifier}"`,
+          );
+        }
+
+        sentimentPrompt = originalClassifier.sentimentPrompt;
+        categoryPrompt = originalClassifier.categoryPrompt;
+        productPrompt = originalClassifier.productPrompt;
+        effectiveModel = originalClassifier.llmModel || DEFAULT_LLM_MODEL;
+
+        // Inherit template ID so the job-results page shows the correct classifier name
+        params.templateId = originalClassifier.classifierTemplateId || undefined;
+
+        this.logger.log('✅ Inherited prompts, model, and template from original classifier');
+      } else if (params.templateId) {
         this.logger.log(`🎯 Using template: ${params.templateId}`);
         const template = await this.classifierTemplateService.getTemplateById({
           templateId: params.templateId,
@@ -556,12 +583,13 @@ export class DocumentService {
         productPrompt = params.productPrompt;
       }
 
-      // Step 4: Determine effective LLM model (only super admins can override)
-      const DEFAULT_LLM_MODEL = 'gemini/gemini-2.5-flash';
-      const effectiveModel =
-        params.userRole === 'superuser' && params.llmModel
-          ? params.llmModel
-          : DEFAULT_LLM_MODEL;
+      // Step 4: Determine effective LLM model (only super admins can override, skip in append mode)
+      if (!params.targetDatasetId) {
+        effectiveModel =
+          params.userRole === 'superuser' && params.llmModel
+            ? params.llmModel
+            : DEFAULT_LLM_MODEL;
+      }
 
       this.logger.log(`🤖 Using LLM model: ${effectiveModel}`);
 
@@ -585,6 +613,7 @@ export class DocumentService {
           sentiment_options: sentimentOptions,
           category_options: categoryOptions,
           product_options: productOptions,
+          target_dataset_id: params.targetDatasetId || undefined,
         });
 
       this.logger.log(
@@ -609,6 +638,7 @@ export class DocumentService {
           taskId: taskId,
           classifierTemplateId: params.templateId || undefined,
           llmModel: effectiveModel,
+          targetDatasetId: params.targetDatasetId || undefined,
         }),
       );
 
@@ -712,6 +742,7 @@ export class DocumentService {
               }
             : undefined,
           llmModel: classifier.llmModel,
+          targetDatasetId: classifier.targetDatasetId,
           createdAt: classifier.createdAt,
           updatedAt: classifier.updatedAt,
         },
@@ -847,5 +878,9 @@ export class DocumentService {
 
       throw new Error('Unknown error occurred while getting invalid records');
     }
+  }
+
+  async listDatasets(search?: string) {
+    return this.classifierService.listDatasets(search);
   }
 }

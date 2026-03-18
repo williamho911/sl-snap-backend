@@ -76,6 +76,13 @@ export class DocumentClassifierEntity extends Base {
   @ApiProperty({
     description: 'Reference to the associated document',
   })
+  @ApiProperty({
+    description: 'Target dataset ID when appending to an existing dataset',
+    required: false,
+  })
+  @Column({ name: 'target_dataset_id', nullable: true })
+  targetDatasetId?: string;
+
   @Column({ name: 'document_id' })
   documentId: string;
 

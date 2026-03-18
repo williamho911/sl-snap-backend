@@ -201,6 +201,16 @@ export class DocumentController {
     return await this.classifierService.getFieldInfo();
   }
 
+  // ============================================================================
+  // DATASET ENDPOINTS
+  // ============================================================================
+
+  @Get('/datasets/list')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async listDatasets(@Query('search') search?: string) {
+    return await this.documentService.listDatasets(search);
+  }
+
   @Delete('/:documentId')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async deleteDocument(
