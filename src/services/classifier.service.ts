@@ -17,6 +17,7 @@ export interface ClassificationJobPayload {
   sentiment_options?: string[];
   category_options?: string[];
   product_options?: string[];
+  target_dataset_id?: string;
 }
 
 export interface ClassificationJobResponse {
@@ -196,6 +197,11 @@ export class ClassifierService {
       }
       if (payload.product_options) {
         formData.append('product_options', JSON.stringify(payload.product_options));
+      }
+
+      // Optional target dataset ID for append mode
+      if (payload.target_dataset_id) {
+        formData.append('target_dataset_id', payload.target_dataset_id);
       }
 
       // Make the request to classifier service (resilient two-phase pipeline)
@@ -888,6 +894,36 @@ export class ClassifierService {
       } else {
         throw new Error(
           `Dataset filters request error: ${error?.message || 'Unknown error'}`,
+        );
+      }
+    }
+  }
+
+  async listDatasets(search?: string): Promise<Array<{ id: string; name: string; identifier: string }>> {
+    try {
+      this.logger.log(`📋 Listing datasets${search ? ` (search: ${search})` : ''}`);
+
+      const params = search ? `?search=${encodeURIComponent(search)}` : '';
+      const response = await this.httpClient.get(
+        `/classifier/v1/datasets/list${params}`,
+      );
+
+      this.logger.log('✅ Datasets listed successfully');
+      return response.data;
+    } catch (error: any) {
+      this.logger.error('❌ Failed to list datasets:', error);
+
+      if (error?.response) {
+        throw new Error(
+          `List datasets error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      } else if (error?.request) {
+        throw new Error(
+          'Classifier service unavailable - no response received',
+        );
+      } else {
+        throw new Error(
+          `List datasets request error: ${error?.message || 'Unknown error'}`,
         );
       }
     }
