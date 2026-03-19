@@ -529,7 +529,7 @@ export class DocumentService {
       let productOptions: string[] | undefined;
 
       const DEFAULT_LLM_MODEL = 'gemini/gemini-2.5-flash';
-      let effectiveModel: string;
+      let effectiveModel: string = DEFAULT_LLM_MODEL;
 
       if (params.targetDatasetId) {
         // APPEND MODE — inherit prompts, template, and model from the original dataset's classifier
@@ -565,7 +565,7 @@ export class DocumentService {
             categoryOptions = template.categoryConfig?.map(c => c.name);
             productOptions = template.productConfig?.map(p => p.name);
             this.logger.log('✅ Inherited label options from template');
-          } catch (e) {
+          } catch (e: any) {
             this.logger.warn(`⚠️ Could not fetch template for label options: ${e.message}`);
           }
         }
