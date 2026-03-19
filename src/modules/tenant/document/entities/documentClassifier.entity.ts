@@ -72,10 +72,6 @@ export class DocumentClassifierEntity extends Base {
   @JoinColumn({ name: 'classifier_template_id' })
   classifierTemplate?: ClassifierTemplateEntity;
 
-  // Foreign key to document
-  @ApiProperty({
-    description: 'Reference to the associated document',
-  })
   @ApiProperty({
     description: 'Target dataset ID when appending to an existing dataset',
     required: false,
@@ -83,6 +79,10 @@ export class DocumentClassifierEntity extends Base {
   @Column({ name: 'target_dataset_id', nullable: true })
   targetDatasetId?: string;
 
+  // Foreign key to document
+  @ApiProperty({
+    description: 'Reference to the associated document',
+  })
   @Column({ name: 'document_id' })
   documentId: string;
 

@@ -553,6 +553,23 @@ export class DocumentService {
         // Inherit template ID so the job-results page shows the correct classifier name
         params.templateId = originalClassifier.classifierTemplateId || undefined;
 
+        // Inherit classification options from the template to constrain label sets
+        if (params.templateId) {
+          try {
+            const template = await this.classifierTemplateService.getTemplateById({
+              templateId: params.templateId,
+              userId: params.userId,
+              tenantId: ContextProvider.getTenantNameSpace(),
+            });
+            sentimentOptions = template.sentimentConfig?.map(s => s.name);
+            categoryOptions = template.categoryConfig?.map(c => c.name);
+            productOptions = template.productConfig?.map(p => p.name);
+            this.logger.log('✅ Inherited label options from template');
+          } catch (e) {
+            this.logger.warn(`⚠️ Could not fetch template for label options: ${e.message}`);
+          }
+        }
+
         this.logger.log('✅ Inherited prompts, model, and template from original classifier');
       } else if (params.templateId) {
         this.logger.log(`🎯 Using template: ${params.templateId}`);
