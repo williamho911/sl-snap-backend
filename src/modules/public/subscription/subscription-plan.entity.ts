@@ -18,6 +18,9 @@ interface ISubscriptionPlan {
   duration: number;
   price: number;
   amaQuota: number;
+  creditQuota: number;
+  outputCost: number;
+  inputCost: number;
   modules: IModule[];
 }
 
@@ -40,6 +43,15 @@ export class SubscriptionPlan extends Base {
 
   @Column({ default: 5 })
   amaQuota!: number;
+
+  @Column({ default: 0 })
+  creditQuota!: number;
+
+  @Column({ default: 0 })
+  outputCost!: number;
+
+  @Column({ default: 0 })
+  inputCost!: number;
 
   @ManyToMany('Module', (module: IModule) => module.subscriptionPlans)
   @JoinTable({

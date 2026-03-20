@@ -64,6 +64,9 @@ export class JwtAuthGuard implements CanActivate {
 
       request[REQUEST_USER_KEY] = payload;
     } catch (error) {
+      if (error instanceof NoPermissionException) {
+        throw error;
+      }
       const knownError = error as { message: string; statusCode: number };
       throw new UnauthorizedException(knownError.message);
     }

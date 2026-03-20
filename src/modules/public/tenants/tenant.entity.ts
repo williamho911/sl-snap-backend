@@ -10,6 +10,9 @@ interface ISubscriptionPlan {
   duration: number;
   price: number;
   amaQuota: number;
+  creditQuota: number;
+  outputCost: number;
+  inputCost: number;
   modules: IModule[];
 }
 
@@ -34,6 +37,9 @@ interface ISubscription {
   tenant: ITenant;
   notes: string;
   amaQuota: number;
+  creditQuota: number;
+  outputCost: number;
+  inputCost: number;
 }
 
 interface ITenant {
@@ -114,4 +120,13 @@ export class Subscription extends Base {
 
   @Column({ default: 0 })
   amaQuota!: number;
+
+  @Column({ default: 0 })
+  creditQuota!: number;
+
+  @Column({ default: 0 })
+  outputCost!: number;
+
+  @Column({ default: 0 })
+  inputCost!: number;
 }

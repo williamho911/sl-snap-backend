@@ -105,6 +105,7 @@ export class ProxyService {
         'subscription',
         'subscription.isActive = true',
       )
+      .orderBy('subscription.createdAt', 'DESC')
       .andWhere('tenant.id = :tenantId', { tenantId })
       .getOne();
 
@@ -129,10 +130,74 @@ export class ProxyService {
         'subscription',
         'subscription.isActive = true',
       )
+      .orderBy('subscription.createdAt', 'DESC')
       .andWhere('tenant.id = :tenantId', { tenantId })
       .getOne();
 
     return { amaQuota: tenantSubscription?.subscriptions[0]?.amaQuota };
+  }
+
+  async updateTenantCreditQuota(tenantId: string, inputTokens: number, outputTokens: number) {
+    const conn = await getPublicConnection();
+    const _tenantRepo = conn.getRepository(Tenant);
+    const _subscriptionRepo = conn.getRepository(Subscription);
+
+    const tenantWithSubscriptions = await _tenantRepo
+      .createQueryBuilder('tenant')
+      .leftJoinAndSelect(
+        'tenant.subscriptions',
+        'subscription',
+        'subscription.isActive = true',
+      )
+      .orderBy('subscription.createdAt', 'DESC')
+      .andWhere('tenant.id = :tenantId', { tenantId })
+      .getOne();
+
+    const subscription = tenantWithSubscriptions?.subscriptions[0];
+    if (!subscription) return { creditQuota: 0 };
+
+    const cost =
+      outputTokens * subscription.outputCost +
+      inputTokens * subscription.inputCost;
+
+    if (cost > 0) {
+      // Only decrement if subscription has enough credits (prevent going negative)
+      await _subscriptionRepo
+        .createQueryBuilder()
+        .update(Subscription)
+        .set({ creditQuota: () => '"credit_quota" - :cost' })
+        .where('id = :id AND "credit_quota" >= :cost', {
+          id: subscription.id,
+          cost,
+        })
+        .execute();
+    }
+
+    // Return the persisted value to avoid drift under concurrency
+    const updated = await _subscriptionRepo.findOne({
+      where: { id: subscription.id },
+    });
+    return { creditQuota: updated?.creditQuota ?? 0 };
+  }
+
+  async getTenantCreditQuota(tenantId: string) {
+    const conn = await getPublicConnection();
+    const _tenantRepo = conn.getRepository(Tenant);
+
+    const tenantSubscription = await _tenantRepo
+      .createQueryBuilder('tenant')
+      .leftJoinAndSelect(
+        'tenant.subscriptions',
+        'subscription',
+        'subscription.isActive = true',
+      )
+      .orderBy('subscription.createdAt', 'DESC')
+      .andWhere('tenant.id = :tenantId', { tenantId })
+      .getOne();
+
+    return {
+      creditQuota: tenantSubscription?.subscriptions[0]?.creditQuota ?? 0,
+    };
   }
 
   async getTenantsWithSubscription(skip: number, take: number): Promise<any[]> {
@@ -193,6 +258,14 @@ export class ProxyService {
           allocatedAmaQuota:
             tenant.subscriptions.length > 0
               ? tenant.subscriptions[0]?.subscriptionPlan?.amaQuota
+              : 0,
+          remainingCreditQuota:
+            tenant.subscriptions.length > 0
+              ? tenant.subscriptions[0]?.creditQuota
+              : 0,
+          allocatedCreditQuota:
+            tenant.subscriptions.length > 0
+              ? tenant.subscriptions[0]?.subscriptionPlan?.creditQuota
               : 0,
           plan:
             tenant.subscriptions.length > 0

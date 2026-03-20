@@ -62,6 +62,11 @@ export class TenantsService {
 
         // Assign ama quota
         createSubscription.amaQuota = subscriptionPlan.amaQuota;
+        // Assign credit quota from plan
+        createSubscription.creditQuota = subscriptionPlan.creditQuota;
+        // Assign token costs from plan
+        createSubscription.outputCost = subscriptionPlan.outputCost;
+        createSubscription.inputCost = subscriptionPlan.inputCost;
         await entityManager.save(Subscription, createSubscription);
       }
 
@@ -100,6 +105,24 @@ export class TenantsService {
   async updateTenantQuota(tenantId: string) {
     const tenant = await this.getTenant(tenantId);
     return this.proxyService.updateTenantQuota(tenant.id);
+  }
+
+  async getTenantCreditQuota(tenantId: string) {
+    const tenant = await this.getTenant(tenantId);
+    return this.proxyService.getTenantCreditQuota(tenant.id);
+  }
+
+  async updateTenantCreditQuota(
+    tenantId: string,
+    inputTokens: number,
+    outputTokens: number,
+  ) {
+    const tenant = await this.getTenant(tenantId);
+    return this.proxyService.updateTenantCreditQuota(
+      tenant.id,
+      inputTokens,
+      outputTokens,
+    );
   }
 
   async subscriptionExpiry() {

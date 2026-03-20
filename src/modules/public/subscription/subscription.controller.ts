@@ -8,6 +8,7 @@ import { getPaginationRequestParams } from '../../../common/dto/BaseQuery.dto';
 import { PlanSearchQueryDto } from './dto/PlanSearchQuery.dto';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
 import { UpdatePlanDto } from './dto/UpdatePlan.dto';
+import { AdjustSubscriptionDto } from './dto/AdjustSubscription.dto';
 import { RenewSubscriptionDto } from './dto/RenewSubscriptionDto';
 import { GetSubscriptionHistoryDto } from './dto/GetSubscriptionHistory.dto';
 
@@ -34,6 +35,12 @@ export class SubscriptionsController {
     return this.subscriptionService.createPlan(payload);
   }
 
+  @Patch('adjust/:id')
+  @Roles(RoleName.Superuser)
+  adjust(@Param('id') id: string, @Body() payload: AdjustSubscriptionDto) {
+    return this.subscriptionService.adjustSubscription(id, payload);
+  }
+
   @Patch(':id')
   @Roles(RoleName.Superuser)
   update(@Param('id') id: string, @Body() payload: UpdatePlanDto) {
@@ -48,7 +55,7 @@ export class SubscriptionsController {
   }
 
   @Get(':tenantId/history')
-  @Roles(RoleName.Superuser)
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
   getSubscriptionHistory(
     @Query() query: GetSubscriptionHistoryDto,
     @Param('tenantId') tenantId: string,

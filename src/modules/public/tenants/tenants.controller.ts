@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CreateTenantDto } from './dto/create-tenant.dto';
+import { UpdateCreditQuotaDto } from './dto/update-credit-quota.dto';
 import { TenantsService } from './tenants.service';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../../tenant/user/users.constant';
@@ -61,6 +62,25 @@ export class TenantsController {
   @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
   updateTenantQuota(@Param('tenantId') tenantId: string) {
     return this.tenantsService.updateTenantQuota(tenantId);
+  }
+
+  @Get(':tenantId/credit-quota')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  getTenantCreditQuota(@Param('tenantId') tenantId: string) {
+    return this.tenantsService.getTenantCreditQuota(tenantId);
+  }
+
+  @Patch(':tenantId/credit-quota')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  updateTenantCreditQuota(
+    @Param('tenantId') tenantId: string,
+    @Body() body: UpdateCreditQuotaDto,
+  ) {
+    return this.tenantsService.updateTenantCreditQuota(
+      tenantId,
+      body.inputTokens,
+      body.outputTokens,
+    );
   }
 
   @Delete(':id')

@@ -4,6 +4,7 @@ import { In, Repository } from 'typeorm';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
 import { UpdatePlanDto } from './dto/UpdatePlan.dto';
+import { AdjustSubscriptionDto } from './dto/AdjustSubscription.dto';
 import { Module, Subscription } from '../tenants/tenant.entity';
 import { RenewSubscriptionDto } from './dto/RenewSubscriptionDto';
 
@@ -32,6 +33,15 @@ export class SubscriptionPlanService {
     if (payload.amaQuota !== undefined) {
       subscriptionPlan.amaQuota = payload.amaQuota;
     }
+    if (payload.creditQuota !== undefined) {
+      subscriptionPlan.creditQuota = payload.creditQuota;
+    }
+    if (payload.outputCost !== undefined) {
+      subscriptionPlan.outputCost = payload.outputCost;
+    }
+    if (payload.inputCost !== undefined) {
+      subscriptionPlan.inputCost = payload.inputCost;
+    }
     if (payload.modules?.length) {
       subscriptionPlan.modules = await this.moduleRepository.find({
         where: {
@@ -56,6 +66,9 @@ export class SubscriptionPlanService {
     if (payload.maxUserAdmins !== undefined)
       plan.maxUserAdmins = payload.maxUserAdmins;
     if (payload.amaQuota !== undefined) plan.amaQuota = payload.amaQuota;
+    if (payload.creditQuota !== undefined) plan.creditQuota = payload.creditQuota;
+    if (payload.outputCost !== undefined) plan.outputCost = payload.outputCost;
+    if (payload.inputCost !== undefined) plan.inputCost = payload.inputCost;
     if (payload.modules !== undefined) {
       plan.modules = await this.moduleRepository.find({
         where: { identifier: In(payload.modules) },
@@ -63,6 +76,20 @@ export class SubscriptionPlanService {
     }
 
     return this.planRepository.save(plan);
+  }
+
+  async adjustSubscription(id: string, payload: AdjustSubscriptionDto) {
+    const subscription = await this.subscriptionRepository.findOne({ where: { id } });
+    if (!subscription) {
+      throw new NotFoundException('Subscription not found');
+    }
+
+    if (payload.amaQuota !== undefined) subscription.amaQuota = payload.amaQuota;
+    if (payload.creditQuota !== undefined) subscription.creditQuota = payload.creditQuota;
+    if (payload.outputCost !== undefined) subscription.outputCost = payload.outputCost;
+    if (payload.inputCost !== undefined) subscription.inputCost = payload.inputCost;
+
+    return this.subscriptionRepository.save(subscription);
   }
 
   async paginatedPlans(params: { skip: number; take: number }) {
@@ -82,6 +109,9 @@ export class SubscriptionPlanService {
         maxAdmins: item.maxUserAdmins,
         price: item.price,
         amaQuota: item.amaQuota,
+        creditQuota: item.creditQuota,
+        outputCost: item.outputCost,
+        inputCost: item.inputCost,
       };
     });
   }
@@ -107,6 +137,10 @@ export class SubscriptionPlanService {
       const discountAmount =
         (subscriptionPlan.price * (payload.discount || 0)) / 100;
       createSubscription.finalPrice = subscriptionPlan.price - discountAmount;
+      createSubscription.amaQuota = subscriptionPlan.amaQuota;
+      createSubscription.creditQuota = subscriptionPlan.creditQuota;
+      createSubscription.outputCost = subscriptionPlan.outputCost;
+      createSubscription.inputCost = subscriptionPlan.inputCost;
       createSubscription.notes = payload.notes;
       this.setSubscriptionPeriod(
         createSubscription,
@@ -114,6 +148,10 @@ export class SubscriptionPlanService {
         payload,
         subscriptionPlan.duration,
       );
+
+      // Deactivate previous subscription before saving the new one
+      currentSubscription.isActive = false;
+      await this.subscriptionRepository.save(currentSubscription);
 
       await this.subscriptionRepository.save(createSubscription);
     }
