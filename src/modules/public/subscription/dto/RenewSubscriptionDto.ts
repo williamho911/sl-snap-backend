@@ -24,6 +24,7 @@ export class RenewSubscriptionDto {
 
   @IsDate()
   @IsNotEmpty()
+  @Type(() => Date)
   @ApiProperty()
   startDate: Date;
 }

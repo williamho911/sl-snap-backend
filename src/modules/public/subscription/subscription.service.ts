@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import { CreatePlanDto } from './dto/CreatePlan.dto';
 import { UpdatePlanDto } from './dto/UpdatePlan.dto';
@@ -17,6 +17,8 @@ export class SubscriptionPlanService {
     private readonly planRepository: Repository<SubscriptionPlan>,
     @InjectRepository(Module)
     private readonly moduleRepository: Repository<Module>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   async plans(): Promise<SubscriptionPlan[]> {
@@ -123,6 +125,7 @@ export class SubscriptionPlanService {
     const currentSubscription = await this.subscriptionRepository.findOne({
       where: {
         tenantId: payload.tenantId,
+        isActive: true,
       },
       order: {
         createdAt: 'DESC',
@@ -149,11 +152,12 @@ export class SubscriptionPlanService {
         subscriptionPlan.duration,
       );
 
-      // Deactivate previous subscription before saving the new one
+      // Deactivate previous subscription and save new one atomically
       currentSubscription.isActive = false;
-      await this.subscriptionRepository.save(currentSubscription);
-
-      await this.subscriptionRepository.save(createSubscription);
+      await this.dataSource.transaction(async (em) => {
+        await em.save(currentSubscription);
+        await em.save(createSubscription);
+      });
     }
   }
 

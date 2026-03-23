@@ -165,11 +165,16 @@ export class ProxyService {
       await _subscriptionRepo
         .createQueryBuilder()
         .update(Subscription)
-        .set({ creditQuota: () => '"credit_quota" - :cost' })
+        .set({
+          creditQuota: () => '"credit_quota" - :cost',
+          totalInputTokens: () => '"total_input_tokens" + :inputTokens',
+          totalOutputTokens: () => '"total_output_tokens" + :outputTokens',
+        })
         .where('id = :id AND "credit_quota" >= :cost', {
           id: subscription.id,
           cost,
         })
+        .setParameters({ cost, inputTokens, outputTokens })
         .execute();
     }
 

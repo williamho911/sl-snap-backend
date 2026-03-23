@@ -129,4 +129,10 @@ export class Subscription extends Base {
 
   @Column({ default: 0 })
   inputCost!: number;
+
+  @Column({ type: 'bigint', default: 0 })
+  totalInputTokens!: string;
+
+  @Column({ type: 'bigint', default: 0 })
+  totalOutputTokens!: string;
 }
