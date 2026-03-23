@@ -173,8 +173,9 @@ export class ProxyService {
         .where('id = :id AND "credit_quota" >= :cost', {
           id: subscription.id,
           cost,
+          inputTokens,
+          outputTokens,
         })
-        .setParameters({ cost, inputTokens, outputTokens })
         .execute();
     }
 
