@@ -26,6 +26,7 @@ import { ClassifierTemplateService } from './classifierTemplate.service';
 import { CreateClassifierTemplateDto } from './dto/CreateClassifierTemplate.dto';
 import { UpdateClassifierTemplateDto } from './dto/UpdateClassifierTemplate.dto';
 import { GetClassifierTemplateListDto } from './dto/GetClassifierTemplateList.dto';
+import { RejectDocumentDto } from './dto/RejectDocument.dto';
 import { ContextProvider } from '../../../providers/context.provider';
 import { ClassifierService } from '../../../services/classifier.service';
 
@@ -153,7 +154,12 @@ export class DocumentController {
   @Post('/column-mapping/preview')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getPreviewMapping(
-    @Body() payload: { s3_key: string; preview_rows?: number; document_id: string },
+    @Body()
+    payload: {
+      s3_key: string;
+      preview_rows?: number;
+      document_id: string;
+    },
   ) {
     return await this.classifierService.getPreviewMapping({
       s3_key: payload.s3_key,
@@ -165,7 +171,8 @@ export class DocumentController {
   @Post('/column-mapping/confirm')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async confirmColumnMapping(
-    @Body() payload: {
+    @Body()
+    payload: {
       document_id: string;
       s3_key: string;
       filename?: string;
@@ -209,6 +216,29 @@ export class DocumentController {
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async listDatasets(@Query('search') search?: string) {
     return await this.documentService.listDatasets(search);
+  }
+
+  @Post('/:documentId/approve')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async approveDocument(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.approveDocument({ documentId, userId });
+  }
+
+  @Post('/:documentId/reject')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async rejectDocument(
+    @Param('documentId') documentId: string,
+    @Body() payload: RejectDocumentDto,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.rejectDocument({
+      documentId,
+      userId,
+      reason: payload.reason,
+    });
   }
 
   @Delete('/:documentId')

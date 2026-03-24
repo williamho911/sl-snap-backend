@@ -1,9 +1,14 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { FileStorageService } from '../../../shared/services/file-storage.service';
 import { ApiConfigService } from '../../../shared/services/api-config.service';
 import sanitize from 'sanitize-filename';
 import { v4 as uuidv4 } from 'uuid';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { CONNECTION } from '../../tenancy/tenancy.symbols';
 import {
   DocumentEntity,
@@ -19,6 +24,14 @@ import { DocumentActivityProducer } from '../../../queues/producers/documentActi
 import { ContextProvider } from '../../../providers/context.provider';
 import { ClassifierService } from '../../../services/classifier.service';
 import { ClassifierTemplateService } from './classifierTemplate.service';
+import { MailerService } from '../../../shared/services/mailer.service';
+import {
+  EmailSubject,
+  EmailTemplate,
+} from '../../../email-templates/templates';
+import { injectVariablesToHTMLTemplate } from '../../../shared/services/mailer.service';
+import { User } from '../user/entities/user-otp.entity';
+import { RoleName } from '../user/users.constant';
 
 export type File = Express.Multer.File;
 export const fileNameRegex = /\.(?=[^.]*$)/;
@@ -96,6 +109,7 @@ export class DocumentService {
   private readonly documentFieldRepository: Repository<DocumentFieldEntity>;
   private readonly documentFieldValueRepository: Repository<DocumentFieldValueEntity>;
   private readonly documentClassifierRepository: Repository<DocumentClassifierEntity>;
+  private readonly userRepository: Repository<User>;
   private readonly bucketName: string;
   private readonly uploadPrivatePath: string;
   private readonly kmsKeyId: string;
@@ -107,6 +121,7 @@ export class DocumentService {
     private documentActivityProducer: DocumentActivityProducer,
     private classifierService: ClassifierService,
     private classifierTemplateService: ClassifierTemplateService,
+    private mailerService: MailerService,
   ) {
     this.connection = connection;
     this.documentRepository = connection.getRepository(DocumentEntity);
@@ -118,6 +133,7 @@ export class DocumentService {
     this.documentClassifierRepository = connection.getRepository(
       DocumentClassifierEntity,
     );
+    this.userRepository = connection.getRepository(User);
     this.bucketName = this.config.awsS3Config.bucketName;
     this.uploadPrivatePath = 'uploads';
     // this.uploadPrivatePath = config.getConfig().aws.s3.uploadPrivatePath
@@ -326,7 +342,9 @@ export class DocumentService {
     columnMapping: Record<string, string | null>;
     userId: string;
   }) {
-    this.logger.log(`💾 Saving column mapping for document: ${params.documentId}`);
+    this.logger.log(
+      `💾 Saving column mapping for document: ${params.documentId}`,
+    );
 
     const document = await this.documentRepository.findOne({
       where: { id: params.documentId },
@@ -337,9 +355,15 @@ export class DocumentService {
     }
 
     // Validate required fields are mapped
-    const requiredFields = ['uid', 'original_post_title', 'comment_message', 'comment_date', 'brand_name'];
+    const requiredFields = [
+      'uid',
+      'original_post_title',
+      'comment_message',
+      'comment_date',
+      'brand_name',
+    ];
     const missingRequired = requiredFields.filter(
-      (field) => !params.columnMapping[field]
+      (field) => !params.columnMapping[field],
     );
 
     if (missingRequired.length > 0) {
@@ -347,7 +371,9 @@ export class DocumentService {
         success: false,
         validation: {
           is_valid: false,
-          required_fields_mapped: requiredFields.filter((f) => params.columnMapping[f]),
+          required_fields_mapped: requiredFields.filter(
+            (f) => params.columnMapping[f],
+          ),
           missing_required: missingRequired,
           warnings: [],
         },
@@ -360,7 +386,9 @@ export class DocumentService {
     document.columnMapping = params.columnMapping;
     await this.documentRepository.save(document);
 
-    this.logger.log(`✅ Column mapping saved successfully for document: ${params.documentId}`);
+    this.logger.log(
+      `✅ Column mapping saved successfully for document: ${params.documentId}`,
+    );
 
     return {
       success: true,
@@ -533,11 +561,14 @@ export class DocumentService {
 
       if (params.targetDatasetId) {
         // APPEND MODE — inherit prompts, template, and model from the original dataset's classifier
-        this.logger.log(`📎 Append mode: inheriting config from dataset "${params.datasetIdentifier}"`);
-        const originalClassifier = await this.documentClassifierRepository.findOne({
-          where: { datasetIdentifier: params.datasetIdentifier },
-          order: { createdAt: 'DESC' },
-        });
+        this.logger.log(
+          `📎 Append mode: inheriting config from dataset "${params.datasetIdentifier}"`,
+        );
+        const originalClassifier =
+          await this.documentClassifierRepository.findOne({
+            where: { datasetIdentifier: params.datasetIdentifier },
+            order: { createdAt: 'DESC' },
+          });
 
         if (!originalClassifier) {
           throw new Error(
@@ -551,26 +582,32 @@ export class DocumentService {
         effectiveModel = originalClassifier.llmModel || DEFAULT_LLM_MODEL;
 
         // Inherit template ID so the job-results page shows the correct classifier name
-        params.templateId = originalClassifier.classifierTemplateId || undefined;
+        params.templateId =
+          originalClassifier.classifierTemplateId || undefined;
 
         // Inherit classification options from the template to constrain label sets
         if (params.templateId) {
           try {
-            const template = await this.classifierTemplateService.getTemplateById({
-              templateId: params.templateId,
-              userId: params.userId,
-              tenantId: ContextProvider.getTenantNameSpace(),
-            });
-            sentimentOptions = template.sentimentConfig?.map(s => s.name);
-            categoryOptions = template.categoryConfig?.map(c => c.name);
-            productOptions = template.productConfig?.map(p => p.name);
+            const template =
+              await this.classifierTemplateService.getTemplateById({
+                templateId: params.templateId,
+                userId: params.userId,
+                tenantId: ContextProvider.getTenantNameSpace(),
+              });
+            sentimentOptions = template.sentimentConfig?.map((s) => s.name);
+            categoryOptions = template.categoryConfig?.map((c) => c.name);
+            productOptions = template.productConfig?.map((p) => p.name);
             this.logger.log('✅ Inherited label options from template');
           } catch (e: any) {
-            this.logger.warn(`⚠️ Could not fetch template for label options: ${e.message}`);
+            this.logger.warn(
+              `⚠️ Could not fetch template for label options: ${e.message}`,
+            );
           }
         }
 
-        this.logger.log('✅ Inherited prompts, model, and template from original classifier');
+        this.logger.log(
+          '✅ Inherited prompts, model, and template from original classifier',
+        );
       } else if (params.templateId) {
         this.logger.log(`🎯 Using template: ${params.templateId}`);
         const template = await this.classifierTemplateService.getTemplateById({
@@ -579,21 +616,28 @@ export class DocumentService {
           tenantId: ContextProvider.getTenantNameSpace(),
         });
 
-        const prompts = this.classifierTemplateService.buildPromptsFromTemplate(template);
+        const prompts =
+          this.classifierTemplateService.buildPromptsFromTemplate(template);
         sentimentPrompt = prompts.sentimentPrompt;
         categoryPrompt = prompts.categoryPrompt;
         productPrompt = prompts.productPrompt;
 
         // Extract config names for filter options
-        sentimentOptions = template.sentimentConfig?.map(s => s.name);
-        categoryOptions = template.categoryConfig?.map(c => c.name);
-        productOptions = template.productConfig?.map(p => p.name);
+        sentimentOptions = template.sentimentConfig?.map((s) => s.name);
+        categoryOptions = template.categoryConfig?.map((c) => c.name);
+        productOptions = template.productConfig?.map((p) => p.name);
 
         this.logger.log('✅ Built prompts from template');
       } else {
         this.logger.log('📝 Using provided prompts');
-        if (!params.sentimentPrompt || !params.categoryPrompt || !params.productPrompt) {
-          throw new Error('Either templateId or all prompts (sentiment, category, product) must be provided');
+        if (
+          !params.sentimentPrompt ||
+          !params.categoryPrompt ||
+          !params.productPrompt
+        ) {
+          throw new Error(
+            'Either templateId or all prompts (sentiment, category, product) must be provided',
+          );
         }
         sentimentPrompt = params.sentimentPrompt;
         categoryPrompt = params.categoryPrompt;
@@ -728,14 +772,35 @@ export class DocumentService {
       this.logger.log('✅ Job results retrieved successfully');
 
       // Step 3: Sync document status based on job status
-      if (jobResults.status && ['SUCCESS', 'COMPLETED', 'FINISHED'].includes(jobResults.status.toUpperCase())) {
-        this.logger.log(`Job completed successfully, updating document status to COMPLETED`);
+      if (
+        jobResults.status &&
+        ['SUCCESS', 'COMPLETED', 'FINISHED'].includes(
+          jobResults.status.toUpperCase(),
+        )
+      ) {
+        this.logger.log(
+          `Job completed successfully, updating document status to COMPLETED`,
+        );
 
         await this.documentRepository.update(params.documentId, {
           status: DocumentStatusEnum.COMPLETED,
         });
-      } else if (jobResults.status && ['REVOKED', 'CANCELLED'].includes(jobResults.status.toUpperCase())) {
-        this.logger.log(`Job was cancelled, updating document status to CANCELLED`);
+
+        // Notify admins that classification is complete and needs review
+        const document = await this.documentRepository.findOne({
+          where: { id: params.documentId },
+        });
+        void this.notifyAdminsClassificationComplete({
+          documentId: params.documentId,
+          documentName: document?.name || params.documentId,
+        });
+      } else if (
+        jobResults.status &&
+        ['REVOKED', 'CANCELLED'].includes(jobResults.status.toUpperCase())
+      ) {
+        this.logger.log(
+          `Job was cancelled, updating document status to CANCELLED`,
+        );
 
         await this.documentRepository.update(params.documentId, {
           status: DocumentStatusEnum.CANCELLED,
@@ -792,9 +857,7 @@ export class DocumentService {
     });
 
     if (!classifier) {
-      throw new Error(
-        `No classifier found for document ${params.documentId}`,
-      );
+      throw new Error(`No classifier found for document ${params.documentId}`);
     }
 
     if (!classifier.taskId) {
@@ -824,11 +887,17 @@ export class DocumentService {
     });
 
     if (!classifier?.taskId) {
-      throw new Error(`No classifier task found for document ${params.documentId}`);
+      throw new Error(
+        `No classifier task found for document ${params.documentId}`,
+      );
     }
 
     const result = await this.classifierService.pauseJob(classifier.taskId);
-    return { document: { id: params.documentId }, taskId: classifier.taskId, ...result };
+    return {
+      document: { id: params.documentId },
+      taskId: classifier.taskId,
+      ...result,
+    };
   }
 
   async resumeClassifierJob(params: { documentId: string; userId: string }) {
@@ -837,11 +906,17 @@ export class DocumentService {
     });
 
     if (!classifier?.taskId) {
-      throw new Error(`No classifier task found for document ${params.documentId}`);
+      throw new Error(
+        `No classifier task found for document ${params.documentId}`,
+      );
     }
 
     const result = await this.classifierService.resumeJob(classifier.taskId);
-    return { document: { id: params.documentId }, taskId: classifier.taskId, ...result };
+    return {
+      document: { id: params.documentId },
+      taskId: classifier.taskId,
+      ...result,
+    };
   }
 
   async getInvalidRecords(params: {
@@ -899,5 +974,120 @@ export class DocumentService {
 
   async listDatasets(search?: string) {
     return this.classifierService.listDatasets(search);
+  }
+
+  async approveDocument(params: { documentId: string; userId: string }) {
+    const document = await this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+
+    if (!document) {
+      throw new BadRequestException(`Document ${params.documentId} not found`);
+    }
+
+    if (
+      document.status !== DocumentStatusEnum.COMPLETED &&
+      document.status !== DocumentStatusEnum.REJECTED
+    ) {
+      throw new BadRequestException(
+        `Cannot approve document with status "${document.status}". Only completed or rejected documents can be approved.`,
+      );
+    }
+
+    await this.documentRepository.update(params.documentId, {
+      status: DocumentStatusEnum.APPROVED,
+      reviewedBy: params.userId,
+      reviewedAt: new Date(),
+      rejectionReason: undefined,
+    });
+
+    return this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+  }
+
+  async rejectDocument(params: {
+    documentId: string;
+    userId: string;
+    reason: string;
+  }) {
+    const document = await this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+
+    if (!document) {
+      throw new BadRequestException(`Document ${params.documentId} not found`);
+    }
+
+    if (
+      document.status !== DocumentStatusEnum.COMPLETED &&
+      document.status !== DocumentStatusEnum.APPROVED
+    ) {
+      throw new BadRequestException(
+        `Cannot reject document with status "${document.status}". Only completed or approved documents can be rejected.`,
+      );
+    }
+
+    await this.documentRepository.update(params.documentId, {
+      status: DocumentStatusEnum.REJECTED,
+      rejectionReason: params.reason,
+      reviewedBy: params.userId,
+      reviewedAt: new Date(),
+    });
+
+    return this.documentRepository.findOne({
+      where: { id: params.documentId },
+    });
+  }
+
+  async getApprovedDatasetIdentifiers(): Promise<string[]> {
+    const approvedDocs = await this.documentRepository.find({
+      where: { status: DocumentStatusEnum.APPROVED },
+      relations: ['classifier'],
+    });
+
+    return approvedDocs
+      .filter((d) => d.classifier?.datasetIdentifier)
+      .map((d) => d.classifier!.datasetIdentifier);
+  }
+
+  async notifyAdminsClassificationComplete(params: {
+    documentId: string;
+    documentName: string;
+  }) {
+    try {
+      const admins = await this.userRepository.find({
+        where: {
+          role: In([RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin]),
+        },
+      });
+
+      if (admins.length === 0) {
+        this.logger.warn('No admin users found to notify');
+        return;
+      }
+
+      const adminEmails = admins.map((a) => a.email);
+
+      const content = await injectVariablesToHTMLTemplate(
+        EmailTemplate.ClassificationComplete,
+        { DOCUMENT_NAME: params.documentName },
+      );
+
+      await this.mailerService.sendEmail(
+        adminEmails,
+        content,
+        EmailSubject.ClassificationComplete,
+      );
+
+      this.logger.log(
+        `Classification complete notification sent to ${adminEmails.length} admin(s)`,
+      );
+    } catch (error) {
+      this.logger.error(
+        'Failed to send classification complete notification:',
+        error,
+      );
+    }
   }
 }

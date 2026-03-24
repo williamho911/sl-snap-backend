@@ -201,7 +201,11 @@ export class AmaController {
     @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
     const tenantSlug = tenantId || 'cmrs';
-    return this.classifierService.getDatasetCharts(request.dataset, request.filters, tenantSlug);
+    return this.classifierService.getDatasetCharts(
+      request.dataset,
+      request.filters,
+      tenantSlug,
+    );
   }
 
   @Post('lookup-uids')
@@ -232,11 +236,16 @@ export class AmaController {
   ): Promise<any> {
     // Normalize datasets to array (query param can be string or string[])
     const datasetArray = datasets
-      ? Array.isArray(datasets) ? datasets : [datasets]
+      ? Array.isArray(datasets)
+        ? datasets
+        : [datasets]
       : undefined;
     // Use tenant from header, fallback to 'cmrs' for backward compatibility
     const tenantSlug = tenantId || 'cmrs';
-    return this.classifierService.getDatasetFiltersScoped(datasetArray, tenantSlug);
+    return this.classifierService.getDatasetFiltersScoped(
+      datasetArray,
+      tenantSlug,
+    );
   }
 
   // NEW STREAMLIT-STYLE ENDPOINTS
