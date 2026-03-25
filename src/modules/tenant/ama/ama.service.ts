@@ -517,6 +517,23 @@ export class AmaService {
     }
   }
 
+  /**
+   * Resolves a dataset list against the approved identifiers.
+   * - If datasets are provided, returns only those that are approved.
+   * - If no datasets provided, returns all approved dataset identifiers.
+   */
+  async resolveApprovedDatasets(datasets?: string[]): Promise<string[]> {
+    if (!this.documentService) {
+      return datasets ?? [];
+    }
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    if (datasets && datasets.length > 0) {
+      return datasets.filter((ds) => approvedIdentifiers.includes(ds));
+    }
+    return approvedIdentifiers;
+  }
+
   async getThinking(tenantId: string, amaChatDto: AmaChatDto): Promise<any> {
     try {
       const startTime = Date.now();

@@ -242,8 +242,11 @@ export class AmaController {
       : undefined;
     // Use tenant from header, fallback to 'cmrs' for backward compatibility
     const tenantSlug = tenantId || 'cmrs';
+    // Gate: only pass approved datasets to the classifier service
+    const approvedDatasets =
+      await this.amaService.resolveApprovedDatasets(datasetArray);
     return this.classifierService.getDatasetFiltersScoped(
-      datasetArray,
+      approvedDatasets,
       tenantSlug,
     );
   }
