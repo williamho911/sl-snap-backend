@@ -245,10 +245,17 @@ export class AmaController {
     // Gate: only pass approved datasets to the classifier service
     const approvedDatasets =
       await this.amaService.resolveApprovedDatasets(datasetArray);
-    return this.classifierService.getDatasetFiltersScoped(
+    const result = await this.classifierService.getDatasetFiltersScoped(
       approvedDatasets,
       tenantSlug,
     );
+    // Ensure the returned datasets list only contains approved datasets
+    if (result?.datasets) {
+      result.datasets = result.datasets.filter((ds: string) =>
+        approvedDatasets.includes(ds),
+      );
+    }
+    return result;
   }
 
   // NEW STREAMLIT-STYLE ENDPOINTS
