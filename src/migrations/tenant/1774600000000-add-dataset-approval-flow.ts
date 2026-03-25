@@ -26,6 +26,11 @@ export class AddDatasetApprovalFlow1774600000000 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "${schema}"."documents" ADD COLUMN IF NOT EXISTS "reviewed_at" timestamp`,
     );
+
+    // Update existing completed documents as approved
+    await queryRunner.query(
+      `UPDATE "${schema}"."documents" SET status = 'approved' WHERE status = 'completed'`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
@@ -41,6 +46,12 @@ export class AddDatasetApprovalFlow1774600000000 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "${schema}"."documents" DROP COLUMN IF EXISTS "rejection_reason"`,
     );
+
+    // Update approved documents back to completed to fit old enum values
+    await queryRunner.query(
+      `UPDATE "${schema}"."documents" SET status = 'completed' WHERE status = 'approved'`,
+    );
+
     // PostgreSQL does not support removing values from an enum.
   }
 }
