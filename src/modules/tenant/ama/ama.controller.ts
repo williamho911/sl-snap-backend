@@ -19,6 +19,7 @@ import { AskQuestionDto, AmaChatDto } from './dto/ask-question.dto';
 import { AmaResponseDto } from './dto/ama-response.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
+import { DocumentService } from '../document/document.service';
 
 @Controller('ama')
 // @UseGuards(JwtAuthGuard)
@@ -26,6 +27,7 @@ export class AmaController {
   constructor(
     private readonly amaService: AmaService,
     private readonly classifierService: ClassifierService,
+    private readonly documentService: DocumentService,
   ) {}
 
   @Post('ask')
@@ -85,7 +87,12 @@ export class AmaController {
 
   @Get('datasets')
   async getAvailableDatasets(): Promise<{ datasets: string[] }> {
-    const datasets = await this.amaService.getAvailableDatasets();
+    const allDatasets = await this.amaService.getAvailableDatasets();
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    const datasets = allDatasets.filter((ds) =>
+      approvedIdentifiers.includes(ds),
+    );
     return { datasets };
   }
 
@@ -242,9 +249,13 @@ export class AmaController {
       : undefined;
     // Use tenant from header, fallback to 'cmrs' for backward compatibility
     const tenantSlug = tenantId || 'cmrs';
-    // Gate: only pass approved datasets to the classifier service
+    // Gate: resolve approved datasets directly from DocumentService (request-scoped)
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
     const approvedDatasets =
-      await this.amaService.resolveApprovedDatasets(datasetArray);
+      datasetArray && datasetArray.length > 0
+        ? datasetArray.filter((ds) => approvedIdentifiers.includes(ds))
+        : approvedIdentifiers;
     const result = await this.classifierService.getDatasetFiltersScoped(
       approvedDatasets,
       tenantSlug,
@@ -252,7 +263,7 @@ export class AmaController {
     // Ensure the returned datasets list only contains approved datasets
     if (result?.datasets) {
       result.datasets = result.datasets.filter((ds: string) =>
-        approvedDatasets.includes(ds),
+        approvedIdentifiers.includes(ds),
       );
     }
     return result;

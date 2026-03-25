@@ -13,7 +13,6 @@ import {
 } from './dto/ask-question.dto';
 import { AmaResponseDto, AmaSourceDto } from './dto/ama-response.dto';
 import { ClassificationSchemaService } from '../classification-schema/classification-schema.service';
-import { DocumentService } from '../document/document.service';
 import axios, { AxiosInstance } from 'axios';
 import { Observable } from 'rxjs';
 import * as http from 'http';
@@ -30,7 +29,6 @@ export class AmaService {
     private readonly configService: ConfigService,
     @Optional()
     private readonly classificationSchemaService: ClassificationSchemaService,
-    @Optional() private readonly documentService: DocumentService,
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'CLASSIFIER_API_URL',
@@ -498,16 +496,7 @@ export class AmaService {
     try {
       // Make request to cmrs-poc API to get available datasets
       const response = await this.pocApiClient.get('/api/datasets');
-      const allDatasets: string[] = response.data.datasets || [];
-
-      // Filter to only approved datasets
-      if (this.documentService) {
-        const approvedIdentifiers =
-          await this.documentService.getApprovedDatasetIdentifiers();
-        return allDatasets.filter((ds) => approvedIdentifiers.includes(ds));
-      }
-
-      return allDatasets;
+      return response.data.datasets || [];
     } catch (error: any) {
       this.logger.error(
         `Error fetching datasets: ${error.message}`,
@@ -515,23 +504,6 @@ export class AmaService {
       );
       return [];
     }
-  }
-
-  /**
-   * Resolves a dataset list against the approved identifiers.
-   * - If datasets are provided, returns only those that are approved.
-   * - If no datasets provided, returns all approved dataset identifiers.
-   */
-  async resolveApprovedDatasets(datasets?: string[]): Promise<string[]> {
-    if (!this.documentService) {
-      return datasets ?? [];
-    }
-    const approvedIdentifiers =
-      await this.documentService.getApprovedDatasetIdentifiers();
-    if (datasets && datasets.length > 0) {
-      return datasets.filter((ds) => approvedIdentifiers.includes(ds));
-    }
-    return approvedIdentifiers;
   }
 
   async getThinking(tenantId: string, amaChatDto: AmaChatDto): Promise<any> {
