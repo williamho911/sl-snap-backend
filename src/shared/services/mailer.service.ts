@@ -15,6 +15,14 @@ export const readFile = async (filePath: string): Promise<string> => {
   }
 };
 
+const escapeHtml = (unsafe: string): string =>
+  unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+
 export const injectVariablesToHTMLTemplate = async (
   template: string,
   variables: { [k: string]: string },
@@ -22,7 +30,7 @@ export const injectVariablesToHTMLTemplate = async (
   let htmlString = await readFile(template);
 
   for (const [varName, value] of Object.entries(variables)) {
-    htmlString = htmlString.replaceAll(`{{${varName}}}`, `${value}`);
+    htmlString = htmlString.replaceAll(`{{${varName}}}`, escapeHtml(value));
   }
 
   return htmlString;
