@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  NotFoundException,
   Inject,
   Injectable,
   Logger,
@@ -982,7 +983,7 @@ export class DocumentService {
     });
 
     if (!document) {
-      throw new BadRequestException(`Document ${params.documentId} not found`);
+      throw new NotFoundException(`Document ${params.documentId} not found`);
     }
 
     if (
@@ -1016,7 +1017,7 @@ export class DocumentService {
     });
 
     if (!document) {
-      throw new BadRequestException(`Document ${params.documentId} not found`);
+      throw new NotFoundException(`Document ${params.documentId} not found`);
     }
 
     if (
