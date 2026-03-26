@@ -1042,14 +1042,15 @@ export class DocumentService {
   }
 
   async getApprovedDatasetIdentifiers(): Promise<string[]> {
-    const approvedDocs = await this.documentRepository.find({
-      where: { status: DocumentStatusEnum.APPROVED },
-      relations: ['classifier'],
-    });
+    const classifiers = await this.documentClassifierRepository
+      .createQueryBuilder('dc')
+      .innerJoin('dc.document', 'doc')
+      .where('doc.status = :status', { status: DocumentStatusEnum.APPROVED })
+      .andWhere('dc.datasetIdentifier IS NOT NULL')
+      .select('dc.datasetIdentifier')
+      .getMany();
 
-    return approvedDocs
-      .filter((d) => d.classifier?.datasetIdentifier)
-      .map((d) => d.classifier!.datasetIdentifier);
+    return classifiers.map((c) => c.datasetIdentifier);
   }
 
   async notifyAdminsClassificationComplete(params: {
