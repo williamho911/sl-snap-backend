@@ -64,9 +64,25 @@ export class DocumentEntity extends Base {
   classificationSchema?: ClassificationSchemaEntity;
 
   // Column mapping for data harmonization
-  @ApiProperty({ description: 'Column mapping configuration (e.g., {"uid": "ID", "comment_message": "Text"})' })
+  @ApiProperty({
+    description:
+      'Column mapping configuration (e.g., {"uid": "ID", "comment_message": "Text"})',
+  })
   @Column({ type: 'jsonb', nullable: true, name: 'column_mapping' })
   columnMapping?: Record<string, string | null>;
+
+  // Approval/rejection fields
+  @ApiProperty({ description: 'Reason for rejection', required: false })
+  @Column({ type: 'text', nullable: true, name: 'rejection_reason' })
+  rejectionReason?: string;
+
+  @ApiProperty({ description: 'User ID of the reviewer', required: false })
+  @Column({ nullable: true, name: 'reviewed_by' })
+  reviewedBy?: string;
+
+  @ApiProperty({ description: 'Timestamp of the review', required: false })
+  @Column({ type: 'timestamp', nullable: true, name: 'reviewed_at' })
+  reviewedAt?: Date;
 
   // Reverse relation to document classifier
   @OneToOne('DocumentClassifierEntity', 'document')

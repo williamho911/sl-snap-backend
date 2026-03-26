@@ -1,5 +1,6 @@
 import {
   Controller,
+  ForbiddenException,
   Post,
   Body,
   Get,
@@ -19,6 +20,7 @@ import { AskQuestionDto, AmaChatDto } from './dto/ask-question.dto';
 import { AmaResponseDto } from './dto/ama-response.dto';
 import { Roles } from '../../../decorators/roles.decorator';
 import { RoleName } from '../user/users.constant';
+import { DocumentService } from '../document/document.service';
 
 @Controller('ama')
 // @UseGuards(JwtAuthGuard)
@@ -26,7 +28,18 @@ export class AmaController {
   constructor(
     private readonly amaService: AmaService,
     private readonly classifierService: ClassifierService,
+    private readonly documentService: DocumentService,
   ) {}
+
+  private async assertDatasetApproved(datasetName: string): Promise<void> {
+    const approved =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    if (!approved.includes(datasetName)) {
+      throw new ForbiddenException(
+        `Dataset "${datasetName}" is not approved`,
+      );
+    }
+  }
 
   @Post('ask')
   async askQuestion(
@@ -85,7 +98,12 @@ export class AmaController {
 
   @Get('datasets')
   async getAvailableDatasets(): Promise<{ datasets: string[] }> {
-    const datasets = await this.amaService.getAvailableDatasets();
+    const allDatasets = await this.amaService.getAvailableDatasets();
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    const datasets = allDatasets.filter((ds) =>
+      approvedIdentifiers.includes(ds),
+    );
     return { datasets };
   }
 
@@ -191,6 +209,7 @@ export class AmaController {
   async getFilteredDataset(
     @Param('datasetName') datasetName: string,
   ): Promise<{ data: any[] }> {
+    await this.assertDatasetApproved(datasetName);
     const data = await this.amaService.getFilteredDataset(datasetName);
     return { data };
   }
@@ -200,14 +219,20 @@ export class AmaController {
     @Body() request: { dataset: string; filters?: any },
     @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
+    await this.assertDatasetApproved(request.dataset);
     const tenantSlug = tenantId || 'cmrs';
-    return this.classifierService.getDatasetCharts(request.dataset, request.filters, tenantSlug);
+    return this.classifierService.getDatasetCharts(
+      request.dataset,
+      request.filters,
+      tenantSlug,
+    );
   }
 
   @Post('lookup-uids')
   async lookupUIDs(
     @Body() request: { uids: string[]; dataset: string },
   ): Promise<any> {
+    await this.assertDatasetApproved(request.dataset);
     return this.classifierService.lookupUIDs(request.uids, request.dataset);
   }
 
@@ -216,6 +241,7 @@ export class AmaController {
   async getDatasetFilters(
     @Param('datasetName') datasetName: string,
   ): Promise<any> {
+    await this.assertDatasetApproved(datasetName);
     return this.classifierService.getDatasetFilters(datasetName);
   }
 
@@ -232,11 +258,30 @@ export class AmaController {
   ): Promise<any> {
     // Normalize datasets to array (query param can be string or string[])
     const datasetArray = datasets
-      ? Array.isArray(datasets) ? datasets : [datasets]
+      ? Array.isArray(datasets)
+        ? datasets
+        : [datasets]
       : undefined;
     // Use tenant from header, fallback to 'cmrs' for backward compatibility
     const tenantSlug = tenantId || 'cmrs';
-    return this.classifierService.getDatasetFiltersScoped(datasetArray, tenantSlug);
+    // Gate: resolve approved datasets directly from DocumentService (request-scoped)
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    const approvedDatasets =
+      datasetArray && datasetArray.length > 0
+        ? datasetArray.filter((ds) => approvedIdentifiers.includes(ds))
+        : approvedIdentifiers;
+    const result = await this.classifierService.getDatasetFiltersScoped(
+      approvedDatasets,
+      tenantSlug,
+    );
+    // Ensure the returned datasets list only contains approved datasets
+    if (result?.datasets) {
+      result.datasets = result.datasets.filter((ds: string) =>
+        approvedIdentifiers.includes(ds),
+      );
+    }
+    return result;
   }
 
   // NEW STREAMLIT-STYLE ENDPOINTS

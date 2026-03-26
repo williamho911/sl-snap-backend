@@ -13,7 +13,6 @@ import {
 } from './dto/ask-question.dto';
 import { AmaResponseDto, AmaSourceDto } from './dto/ama-response.dto';
 import { ClassificationSchemaService } from '../classification-schema/classification-schema.service';
-// import { DocumentService } from '../document/document.service';
 import axios, { AxiosInstance } from 'axios';
 import { Observable } from 'rxjs';
 import * as http from 'http';
@@ -30,7 +29,6 @@ export class AmaService {
     private readonly configService: ConfigService,
     @Optional()
     private readonly classificationSchemaService: ClassificationSchemaService,
-    // @Optional() private readonly documentService: DocumentService,
   ) {
     this.pocBaseUrl = this.configService.get<string>(
       'CLASSIFIER_API_URL',

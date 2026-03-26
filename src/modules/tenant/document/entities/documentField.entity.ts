@@ -5,6 +5,8 @@ export enum DocumentStatusEnum {
   PENDING = 'pending',
   PROCESSING = 'processing',
   COMPLETED = 'completed',
+  APPROVED = 'approved',
+  REJECTED = 'rejected',
   CANCELLED = 'cancelled',
 }
 
