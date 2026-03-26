@@ -74,7 +74,7 @@ export class DocumentEntity extends Base {
   // Approval/rejection fields
   @ApiProperty({ description: 'Reason for rejection', required: false })
   @Column({ type: 'text', nullable: true, name: 'rejection_reason' })
-  rejectionReason?: string;
+  rejectionReason: string | null;
 
   @ApiProperty({ description: 'User ID of the reviewer', required: false })
   @Column({ nullable: true, name: 'reviewed_by' })
