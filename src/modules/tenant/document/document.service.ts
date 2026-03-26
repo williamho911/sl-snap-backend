@@ -998,7 +998,7 @@ export class DocumentService {
       status: DocumentStatusEnum.APPROVED,
       reviewedBy: params.userId,
       reviewedAt: new Date(),
-      rejectionReason: undefined,
+      rejectionReason: null,
     });
 
     return this.documentRepository.findOne({
