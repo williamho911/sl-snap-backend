@@ -219,7 +219,6 @@ export class AmaController {
     @Body() request: { dataset: string; filters?: any },
     @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
-    await this.assertDatasetApproved(request.dataset);
     const tenantSlug = tenantId || 'cmrs';
     return this.classifierService.getDatasetCharts(
       request.dataset,
