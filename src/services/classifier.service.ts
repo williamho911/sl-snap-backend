@@ -435,6 +435,25 @@ export class ClassifierService {
     }
   }
 
+  async retryJob(jobId: string): Promise<{ job_id: string; status: string; message: string }> {
+    try {
+      this.logger.log(`🔄 Retrying failed pipeline job: ${jobId}`);
+      const response = await this.httpClient.post(
+        `/classifier/v1/classification/job/${jobId}/retry`,
+      );
+      this.logger.log(`✅ Retry response: ${JSON.stringify(response.data)}`);
+      return response.data;
+    } catch (error: any) {
+      this.logger.error(`❌ Failed to retry job ${jobId}:`, error);
+      if (error?.response) {
+        throw new Error(
+          `Retry job error: ${error.response.status} - ${error.response.data?.detail || error.response.statusText}`,
+        );
+      }
+      throw new Error(`Retry job error: ${error?.message || 'Unknown error'}`);
+    }
+  }
+
   // ============================================================================
   // COLUMN MAPPING METHODS
   // ============================================================================
