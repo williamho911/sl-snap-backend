@@ -219,11 +219,24 @@ export class AmaController {
     @Body() request: { dataset: string; filters?: any },
     @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
-    await this.assertDatasetApproved(request.dataset);
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    const requestedDatasets: string[] = request.filters?.datasets || [];
+    const scopedDatasets =
+      requestedDatasets.length > 0
+        ? requestedDatasets.filter((ds) => approvedIdentifiers.includes(ds))
+        : approvedIdentifiers;
+    const scopedFilters = {
+      ...(request.filters || {}),
+      datasets: scopedDatasets,
+    };
     const tenantSlug = tenantId || 'cmrs';
+    // Note: request.dataset is a legacy field (frontend hardcodes '2025-05-07 Data').
+    // The classifier charts endpoint ignores it and uses filters.datasets instead.
+    // It is forwarded as-is for backward compatibility but is NOT validated.
     return this.classifierService.getDatasetCharts(
       request.dataset,
-      request.filters,
+      scopedFilters,
       tenantSlug,
     );
   }
