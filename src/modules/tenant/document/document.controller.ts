@@ -405,6 +405,18 @@ export class DocumentController {
     });
   }
 
+  @Post('/:documentId/classifiers/retry')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin)
+  async retryClassifierJob(
+    @Param('documentId') documentId: string,
+    @ActiveUser('id') userId: string,
+  ) {
+    return await this.documentService.retryClassifierJob({
+      documentId,
+      userId,
+    });
+  }
+
   @Get('/:documentId/classifiers/invalid-records')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   async getInvalidRecords(

@@ -920,6 +920,25 @@ export class DocumentService {
     };
   }
 
+  async retryClassifierJob(params: { documentId: string; userId: string }) {
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
+    if (!classifier?.taskId) {
+      throw new Error(
+        `No classifier task found for document ${params.documentId}`,
+      );
+    }
+
+    const result = await this.classifierService.retryJob(classifier.taskId);
+    return {
+      document: { id: params.documentId },
+      taskId: classifier.taskId,
+      ...result,
+    };
+  }
+
   async getInvalidRecords(params: {
     documentId: string;
     limit: number;
