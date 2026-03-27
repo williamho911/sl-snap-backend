@@ -231,6 +231,9 @@ export class AmaController {
       datasets: scopedDatasets,
     };
     const tenantSlug = tenantId || 'cmrs';
+    // Note: request.dataset is a legacy field (frontend hardcodes '2025-05-07 Data').
+    // The classifier charts endpoint ignores it and uses filters.datasets instead.
+    // It is forwarded as-is for backward compatibility but is NOT validated.
     return this.classifierService.getDatasetCharts(
       request.dataset,
       scopedFilters,
