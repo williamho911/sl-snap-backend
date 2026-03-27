@@ -41,18 +41,6 @@ export class AmaController {
     }
   }
 
-  private async assertDatasetsApproved(datasets: string[]): Promise<void> {
-    if (datasets.length === 0) return;
-    const approved =
-      await this.documentService.getApprovedDatasetIdentifiers();
-    const unapproved = datasets.filter((ds) => !approved.includes(ds));
-    if (unapproved.length > 0) {
-      throw new ForbiddenException(
-        `Dataset(s) not approved: ${unapproved.join(', ')}`,
-      );
-    }
-  }
-
   @Post('ask')
   async askQuestion(
     @Body() askQuestionDto: AskQuestionDto,
@@ -231,11 +219,21 @@ export class AmaController {
     @Body() request: { dataset: string; filters?: any },
     @Headers('x-tenant-id') tenantId?: string,
   ): Promise<any> {
-    await this.assertDatasetsApproved(request.filters?.datasets || []);
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    const requestedDatasets: string[] = request.filters?.datasets || [];
+    const scopedDatasets =
+      requestedDatasets.length > 0
+        ? requestedDatasets.filter((ds) => approvedIdentifiers.includes(ds))
+        : approvedIdentifiers;
+    const scopedFilters = {
+      ...(request.filters || {}),
+      datasets: scopedDatasets,
+    };
     const tenantSlug = tenantId || 'cmrs';
     return this.classifierService.getDatasetCharts(
       request.dataset,
-      request.filters,
+      scopedFilters,
       tenantSlug,
     );
   }
