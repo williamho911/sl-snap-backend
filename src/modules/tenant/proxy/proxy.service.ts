@@ -186,6 +186,53 @@ export class ProxyService {
     return { creditQuota: updated?.creditQuota ?? 0 };
   }
 
+  async updateClassifierCreditQuota(tenantId: string, inputTokens: number, outputTokens: number) {
+    const conn = await getPublicConnection();
+    const _tenantRepo = conn.getRepository(Tenant);
+    const _subscriptionRepo = conn.getRepository(Subscription);
+
+    const tenantWithSubscriptions = await _tenantRepo
+      .createQueryBuilder('tenant')
+      .leftJoinAndSelect(
+        'tenant.subscriptions',
+        'subscription',
+        'subscription.isActive = true',
+      )
+      .orderBy('subscription.createdAt', 'DESC')
+      .andWhere('tenant.id = :tenantId', { tenantId })
+      .getOne();
+
+    const subscription = tenantWithSubscriptions?.subscriptions[0];
+    if (!subscription) return { creditQuota: 0 };
+
+    const cost =
+      outputTokens * subscription.outputCost +
+      inputTokens * subscription.inputCost;
+
+    if (cost > 0) {
+      await _subscriptionRepo
+        .createQueryBuilder()
+        .update(Subscription)
+        .set({
+          creditQuota: () => '"credit_quota" - :cost',
+          classifierInputTokens: () => '"classifier_input_tokens" + :inputTokens',
+          classifierOutputTokens: () => '"classifier_output_tokens" + :outputTokens',
+        })
+        .where('id = :id AND "credit_quota" >= :cost', {
+          id: subscription.id,
+          cost,
+          inputTokens,
+          outputTokens,
+        })
+        .execute();
+    }
+
+    const updated = await _subscriptionRepo.findOne({
+      where: { id: subscription.id },
+    });
+    return { creditQuota: updated?.creditQuota ?? 0 };
+  }
+
   async getTenantCreditQuota(tenantId: string) {
     const conn = await getPublicConnection();
     const _tenantRepo = conn.getRepository(Tenant);

@@ -125,6 +125,19 @@ export class TenantsService {
     );
   }
 
+  async updateClassifierCreditQuota(
+    tenantId: string,
+    inputTokens: number,
+    outputTokens: number,
+  ) {
+    const tenant = await this.getTenant(tenantId);
+    return this.proxyService.updateClassifierCreditQuota(
+      tenant.id,
+      inputTokens,
+      outputTokens,
+    );
+  }
+
   async subscriptionExpiry() {
     const tenant = await this.tenantsRepository.findOne({
       where: { slug: ContextProvider.getTenantNameSpace() },

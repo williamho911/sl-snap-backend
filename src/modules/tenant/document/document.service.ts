@@ -779,22 +779,80 @@ export class DocumentService {
           jobResults.status.toUpperCase(),
         )
       ) {
-        this.logger.log(
-          `Job completed successfully, updating document status to COMPLETED`,
-        );
-
-        await this.documentRepository.update(params.documentId, {
-          status: DocumentStatusEnum.COMPLETED,
-        });
-
-        // Notify admins that classification is complete and needs review
-        const document = await this.documentRepository.findOne({
+        // Check if we already processed this completion (idempotency)
+        const currentDoc = await this.documentRepository.findOne({
           where: { id: params.documentId },
         });
-        void this.notifyAdminsClassificationComplete({
-          documentId: params.documentId,
-          documentName: document?.name || params.documentId,
-        });
+        const alreadyCompleted = currentDoc?.status === DocumentStatusEnum.COMPLETED;
+
+        if (!alreadyCompleted) {
+          this.logger.log(
+            `Job completed successfully, updating document status to COMPLETED`,
+          );
+
+          await this.documentRepository.update(params.documentId, {
+            status: DocumentStatusEnum.COMPLETED,
+          });
+
+          // Deduct classifier token usage from subscription credits
+          const tokenUsage = jobResults.results?.token_usage;
+          if (tokenUsage?.input_tokens || tokenUsage?.output_tokens) {
+            try {
+              const tenantId = currentDoc?.tenantId;
+              if (tenantId) {
+                const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
+                const { Subscription, Tenant } = await import('../../public/tenants/tenant.entity');
+                const conn = await getPublicConnection();
+                const tenantRepo = conn.getRepository(Tenant);
+                const subscriptionRepo = conn.getRepository(Subscription);
+
+                const tenant = await tenantRepo
+                  .createQueryBuilder('tenant')
+                  .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
+                  .orderBy('subscription.createdAt', 'DESC')
+                  .andWhere('tenant.id = :tenantId', { tenantId })
+                  .getOne();
+
+                const subscription = tenant?.subscriptions?.[0];
+                if (subscription) {
+                  const inputTokens = tokenUsage.input_tokens || 0;
+                  const outputTokens = tokenUsage.output_tokens || 0;
+                  const cost = outputTokens * subscription.outputCost + inputTokens * subscription.inputCost;
+
+                  if (cost > 0) {
+                    await subscriptionRepo
+                      .createQueryBuilder()
+                      .update(Subscription)
+                      .set({
+                        creditQuota: () => '"credit_quota" - :cost',
+                        classifierInputTokens: () => '"classifier_input_tokens" + :inputTokens',
+                        classifierOutputTokens: () => '"classifier_output_tokens" + :outputTokens',
+                      })
+                      .where('id = :id AND "credit_quota" >= :cost', {
+                        id: subscription.id,
+                        cost,
+                        inputTokens,
+                        outputTokens,
+                      })
+                      .execute();
+                  }
+
+                  this.logger.log(
+                    `Deducted classifier tokens: input=${inputTokens}, output=${outputTokens}, cost=${cost}`,
+                  );
+                }
+              }
+            } catch (error) {
+              this.logger.error('Failed to deduct classifier credit quota:', error);
+            }
+          }
+
+          // Notify admins that classification is complete and needs review
+          void this.notifyAdminsClassificationComplete({
+            documentId: params.documentId,
+            documentName: currentDoc?.name || params.documentId,
+          });
+        }
       } else if (
         jobResults.status &&
         ['REVOKED', 'CANCELLED'].includes(jobResults.status.toUpperCase())
