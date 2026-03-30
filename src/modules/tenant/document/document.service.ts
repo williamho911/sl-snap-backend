@@ -659,6 +659,27 @@ export class DocumentService {
       this.logger.log('🔄 Calling external classifier service...');
       this.logger.log('Product Analysis', productPrompt, categoryPrompt);
 
+      // Look up tenant + subscription for token deduction tracking
+      let tenantIdForDeduction = '';
+      let subscriptionIdForDeduction = '';
+      try {
+        const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
+        const { Tenant } = await import('../../public/tenants/tenant.entity');
+        const conn = await getPublicConnection();
+        const tenantRepo = conn.getRepository(Tenant);
+        const tenantSlug = ContextProvider.getTenantNameSpace();
+        const tenant = await tenantRepo
+          .createQueryBuilder('tenant')
+          .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
+          .orderBy('subscription.createdAt', 'DESC')
+          .andWhere('tenant.slug = :tenantSlug', { tenantSlug })
+          .getOne();
+        tenantIdForDeduction = tenant?.id || '';
+        subscriptionIdForDeduction = tenant?.subscriptions?.[0]?.id || '';
+      } catch (error) {
+        this.logger.warn('Could not resolve tenant/subscription for token tracking:', error);
+      }
+
       const classificationResult =
         await this.classifierService.queueS3Classification({
           s3_file_key: document.key,
@@ -671,6 +692,8 @@ export class DocumentService {
           save_to_database: true,
           column_mapping: document.columnMapping || undefined,
           tenant_slug: ContextProvider.getTenantNameSpace(),
+          tenant_id: tenantIdForDeduction,
+          subscription_id: subscriptionIdForDeduction,
           model_name: effectiveModel,
           sentiment_options: sentimentOptions,
           category_options: categoryOptions,
@@ -794,60 +817,8 @@ export class DocumentService {
             status: DocumentStatusEnum.COMPLETED,
           });
 
-          // Deduct classifier token usage from subscription credits
-          const tokenUsage = jobResults.results?.token_usage;
-          if (tokenUsage?.input_tokens || tokenUsage?.output_tokens) {
-            try {
-              const tenantSlug = ContextProvider.getTenantNameSpace();
-              this.logger.log(`Deducting classifier tokens for tenant: ${tenantSlug}`);
-
-              const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
-              const { Subscription, Tenant } = await import('../../public/tenants/tenant.entity');
-              const conn = await getPublicConnection();
-              const tenantRepo = conn.getRepository(Tenant);
-              const subscriptionRepo = conn.getRepository(Subscription);
-
-              const tenant = await tenantRepo
-                .createQueryBuilder('tenant')
-                .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
-                .orderBy('subscription.createdAt', 'DESC')
-                .andWhere('tenant.slug = :tenantSlug', { tenantSlug })
-                .getOne();
-
-              const subscription = tenant?.subscriptions?.[0];
-              if (subscription) {
-                const inputTokens = tokenUsage.input_tokens || 0;
-                const outputTokens = tokenUsage.output_tokens || 0;
-                const cost = outputTokens * subscription.outputCost + inputTokens * subscription.inputCost;
-
-                if (cost > 0) {
-                  await subscriptionRepo
-                    .createQueryBuilder()
-                    .update(Subscription)
-                    .set({
-                      creditQuota: () => '"credit_quota" - :cost',
-                      classifierInputTokens: () => '"classifier_input_tokens" + :inputTokens',
-                      classifierOutputTokens: () => '"classifier_output_tokens" + :outputTokens',
-                    })
-                    .where('id = :id AND "credit_quota" >= :cost', {
-                      id: subscription.id,
-                      cost,
-                      inputTokens,
-                      outputTokens,
-                    })
-                    .execute();
-                }
-
-                this.logger.log(
-                  `Deducted classifier tokens: input=${inputTokens}, output=${outputTokens}, cost=${cost}`,
-                );
-              } else {
-                this.logger.warn(`No active subscription found for tenant: ${tenantSlug}`);
-              }
-            } catch (error) {
-              this.logger.error('Failed to deduct classifier credit quota:', error);
-            }
-          }
+          // Token deduction is handled by the Redis Stream consumer
+          // (token-deduction-consumer.service.ts) — no inline deduction needed
 
           // Notify admins that classification is complete and needs review
           void this.notifyAdminsClassificationComplete({
