@@ -798,49 +798,51 @@ export class DocumentService {
           const tokenUsage = jobResults.results?.token_usage;
           if (tokenUsage?.input_tokens || tokenUsage?.output_tokens) {
             try {
-              const tenantId = currentDoc?.tenantId;
-              if (tenantId) {
-                const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
-                const { Subscription, Tenant } = await import('../../public/tenants/tenant.entity');
-                const conn = await getPublicConnection();
-                const tenantRepo = conn.getRepository(Tenant);
-                const subscriptionRepo = conn.getRepository(Subscription);
+              const tenantSlug = ContextProvider.getTenantNameSpace();
+              this.logger.log(`Deducting classifier tokens for tenant: ${tenantSlug}`);
 
-                const tenant = await tenantRepo
-                  .createQueryBuilder('tenant')
-                  .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
-                  .orderBy('subscription.createdAt', 'DESC')
-                  .andWhere('tenant.id = :tenantId', { tenantId })
-                  .getOne();
+              const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
+              const { Subscription, Tenant } = await import('../../public/tenants/tenant.entity');
+              const conn = await getPublicConnection();
+              const tenantRepo = conn.getRepository(Tenant);
+              const subscriptionRepo = conn.getRepository(Subscription);
 
-                const subscription = tenant?.subscriptions?.[0];
-                if (subscription) {
-                  const inputTokens = tokenUsage.input_tokens || 0;
-                  const outputTokens = tokenUsage.output_tokens || 0;
-                  const cost = outputTokens * subscription.outputCost + inputTokens * subscription.inputCost;
+              const tenant = await tenantRepo
+                .createQueryBuilder('tenant')
+                .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
+                .orderBy('subscription.createdAt', 'DESC')
+                .andWhere('tenant.slug = :tenantSlug', { tenantSlug })
+                .getOne();
 
-                  if (cost > 0) {
-                    await subscriptionRepo
-                      .createQueryBuilder()
-                      .update(Subscription)
-                      .set({
-                        creditQuota: () => '"credit_quota" - :cost',
-                        classifierInputTokens: () => '"classifier_input_tokens" + :inputTokens',
-                        classifierOutputTokens: () => '"classifier_output_tokens" + :outputTokens',
-                      })
-                      .where('id = :id AND "credit_quota" >= :cost', {
-                        id: subscription.id,
-                        cost,
-                        inputTokens,
-                        outputTokens,
-                      })
-                      .execute();
-                  }
+              const subscription = tenant?.subscriptions?.[0];
+              if (subscription) {
+                const inputTokens = tokenUsage.input_tokens || 0;
+                const outputTokens = tokenUsage.output_tokens || 0;
+                const cost = outputTokens * subscription.outputCost + inputTokens * subscription.inputCost;
 
-                  this.logger.log(
-                    `Deducted classifier tokens: input=${inputTokens}, output=${outputTokens}, cost=${cost}`,
-                  );
+                if (cost > 0) {
+                  await subscriptionRepo
+                    .createQueryBuilder()
+                    .update(Subscription)
+                    .set({
+                      creditQuota: () => '"credit_quota" - :cost',
+                      classifierInputTokens: () => '"classifier_input_tokens" + :inputTokens',
+                      classifierOutputTokens: () => '"classifier_output_tokens" + :outputTokens',
+                    })
+                    .where('id = :id AND "credit_quota" >= :cost', {
+                      id: subscription.id,
+                      cost,
+                      inputTokens,
+                      outputTokens,
+                    })
+                    .execute();
                 }
+
+                this.logger.log(
+                  `Deducted classifier tokens: input=${inputTokens}, output=${outputTokens}, cost=${cost}`,
+                );
+              } else {
+                this.logger.warn(`No active subscription found for tenant: ${tenantSlug}`);
               }
             } catch (error) {
               this.logger.error('Failed to deduct classifier credit quota:', error);
