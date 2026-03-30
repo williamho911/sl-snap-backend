@@ -188,6 +188,14 @@ export class ClassifierService {
       // Tenant slug for OpenSearch indexing (required)
       formData.append('tenant_slug', payload.tenant_slug);
 
+      // Tenant and subscription IDs for token deduction
+      if (payload.tenant_id) {
+        formData.append('tenant_id', payload.tenant_id);
+      }
+      if (payload.subscription_id) {
+        formData.append('subscription_id', payload.subscription_id);
+      }
+
       // Template config names for filter options
       if (payload.sentiment_options) {
         formData.append('sentiment_options', JSON.stringify(payload.sentiment_options));

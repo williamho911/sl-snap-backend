@@ -22,6 +22,7 @@ import { ClassificationSchemaModule } from './modules/tenant/classification-sche
 import { QueueModule } from './queues/queue.module';
 import { TenantSettingsModule } from './modules/tenant/setting/setting.module';
 import { AmaModule } from './modules/tenant/ama/ama.module';
+import { TokenDeductionConsumerService } from './services/token-deduction-consumer.service';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { AmaModule } from './modules/tenant/ama/ama.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    TokenDeductionConsumerService,
   ],
 })
 export class AppModule {}
