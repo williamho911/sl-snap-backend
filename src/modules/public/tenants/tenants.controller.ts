@@ -83,6 +83,19 @@ export class TenantsController {
     );
   }
 
+  @Patch(':tenantId/classifier-credit-quota')
+  @Roles(RoleName.Superuser, RoleName.UserAdmin, RoleName.Admin, RoleName.User)
+  updateClassifierCreditQuota(
+    @Param('tenantId') tenantId: string,
+    @Body() body: UpdateCreditQuotaDto,
+  ) {
+    return this.tenantsService.updateClassifierCreditQuota(
+      tenantId,
+      body.inputTokens,
+      body.outputTokens,
+    );
+  }
+
   @Delete(':id')
   @Roles(RoleName.Superuser)
   deleteTenant(@Param('id') id: string) {

@@ -135,4 +135,10 @@ export class Subscription extends Base {
 
   @Column({ type: 'bigint', default: 0 })
   totalOutputTokens!: string;
+
+  @Column({ type: 'bigint', default: 0 })
+  classifierInputTokens!: string;
+
+  @Column({ type: 'bigint', default: 0 })
+  classifierOutputTokens!: string;
 }
