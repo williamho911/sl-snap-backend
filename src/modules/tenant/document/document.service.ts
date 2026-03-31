@@ -645,12 +645,19 @@ export class DocumentService {
         productPrompt = params.productPrompt;
       }
 
-      // Step 4: Determine effective LLM model (only super admins can override, skip in append mode)
-      if (!params.targetDatasetId) {
-        effectiveModel =
-          params.userRole === 'superuser' && params.llmModel
-            ? params.llmModel
-            : DEFAULT_LLM_MODEL;
+      // Step 4: Determine effective LLM model
+      const ALLOWED_CLASSIFICATION_MODELS = [
+        'gemini/gemini-2.5-flash',
+        'gemini/gemini-2.5-flash-lite',
+        'gemini/gemini-3-flash-preview',
+        'cmrs-classifier',
+      ];
+      if (!params.targetDatasetId && params.llmModel) {
+        if (ALLOWED_CLASSIFICATION_MODELS.includes(params.llmModel)) {
+          effectiveModel = params.llmModel;
+        } else {
+          this.logger.warn(`Invalid model: ${params.llmModel}, using default`);
+        }
       }
 
       this.logger.log(`🤖 Using LLM model: ${effectiveModel}`);

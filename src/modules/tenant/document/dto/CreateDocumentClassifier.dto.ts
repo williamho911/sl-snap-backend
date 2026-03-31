@@ -64,6 +64,7 @@ export class CreateDocumentClassifierDto {
     'gemini/gemini-2.5-flash',
     'gemini/gemini-2.5-flash-lite',
     'gemini/gemini-3-flash-preview',
+    'cmrs-classifier',
   ])
   @ApiProperty({
     description: 'LLM model to use for classification (super admin only)',
