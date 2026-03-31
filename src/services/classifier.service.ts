@@ -13,6 +13,8 @@ export interface ClassificationJobPayload {
   save_to_database?: boolean;
   column_mapping?: Record<string, string | null>;
   tenant_slug: string;
+  tenant_id?: string;
+  subscription_id?: string;
   model_name?: string;
   sentiment_options?: string[];
   category_options?: string[];

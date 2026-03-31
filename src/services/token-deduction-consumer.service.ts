@@ -7,7 +7,7 @@ import {
 import Redis from 'ioredis';
 import { ApiConfigService } from '../shared/services/api-config.service';
 import { getPublicConnection } from '../modules/tenancy/tenancy.utils';
-import { Subscription, Tenant } from '../modules/public/tenants/tenant.entity';
+import { Subscription } from '../modules/public/tenants/tenant.entity';
 
 const STREAM_KEY = 'classification:token_deduction';
 const CONSUMER_GROUP = 'token-deduction-group';
@@ -21,7 +21,7 @@ export class TokenDeductionConsumerService
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(TokenDeductionConsumerService.name);
-  private redis: Redis;
+  private redis!: Redis;
   private running = false;
 
   constructor(private configService: ApiConfigService) {}
@@ -90,7 +90,7 @@ export class TokenDeductionConsumerService
           'STREAMS',
           STREAM_KEY,
           '>',
-        );
+        ) as [string, [string, string[]][]][] | null;
 
         if (!results || results.length === 0) continue;
 
@@ -120,7 +120,7 @@ export class TokenDeductionConsumerService
         'STREAMS',
         STREAM_KEY,
         '0', // '0' reads pending messages
-      );
+      ) as [string, [string, string[]][]][] | null;
 
       if (!results || results.length === 0) return;
 
@@ -140,11 +140,13 @@ export class TokenDeductionConsumerService
     // Parse fields array into key-value pairs
     const data: Record<string, string> = {};
     for (let i = 0; i < fields.length; i += 2) {
-      data[fields[i]] = fields[i + 1];
+      if (fields[i]) {
+        data[fields[i]] = fields[i + 1] || '';
+      }
     }
 
-    const jobId = data.job_id;
-    const subscriptionId = data.subscription_id;
+    const jobId = data.job_id || '';
+    const subscriptionId = data.subscription_id || '';
     const inputTokens = parseInt(data.input_tokens || '0', 10);
     const outputTokens = parseInt(data.output_tokens || '0', 10);
 
