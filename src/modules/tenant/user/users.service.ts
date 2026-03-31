@@ -266,11 +266,13 @@ export class UsersService {
     await this.usersRepository.softDelete({ id: deleteUserId });
   }
 
-  async createUserInvite(userInvite: UserInviteDto) {
+  async createUserInvite(userInvite: UserInviteDto, isPrimaryTenant = false) {
     const { email, role } = userInvite;
 
-    // check if user creation limit reached for the tenant.
-    await this.canInviteUserOrFail(role);
+    // Primary tenant bypasses subscription user limits
+    if (!isPrimaryTenant) {
+      await this.canInviteUserOrFail(role);
+    }
 
     const tenant = await this.proxyService.getTenant(
       ContextProvider.getTenantNameSpace(),

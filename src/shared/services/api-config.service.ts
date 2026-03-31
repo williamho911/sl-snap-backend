@@ -123,6 +123,10 @@ export class ApiConfigService {
     };
   }
 
+  get primaryTenantSlug(): string {
+    return this.configService.get<string>('PRIMARY_TENANT_SLUG') || 'app';
+  }
+
   get documentationEnabled(): boolean {
     return this.getBoolean('ENABLE_DOCUMENTATION');
   }
