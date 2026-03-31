@@ -140,8 +140,9 @@ export class TokenDeductionConsumerService
     // Parse fields array into key-value pairs
     const data: Record<string, string> = {};
     for (let i = 0; i < fields.length; i += 2) {
-      if (fields[i]) {
-        data[fields[i]] = fields[i + 1] || '';
+      const key = fields[i];
+      if (key !== undefined) {
+        data[key] = fields[i + 1] ?? '';
       }
     }
 
