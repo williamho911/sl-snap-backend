@@ -6,12 +6,11 @@
         - labeled
     push:
       branches:
-        - dev
-        - stg
+        - main
   jobs:
-    # Deploy if push to Develop
-    deploy-by-branch-dev-th:
-      if: ${{ (github.ref == 'refs/heads/dev') }}
+    # Deploy on push to main
+    deploy-prod-th:
+      if: ${{ (github.ref == 'refs/heads/main') }}
       uses: ./.github/workflows/deployment-dev.yml
       secrets: inherit
       with:
