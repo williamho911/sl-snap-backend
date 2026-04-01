@@ -51,7 +51,7 @@ export const hashFileName = (fileName: string, includeHash = true) => {
   const hash = uuidv4();
 
   if (!includeHash)
-    return `${name ? `${name}-` : ''}${extension ? `.${extension}` : ''}`;
+    return `${name || ''}${extension ? `.${extension}` : ''}`;
   return `${name ? `${name}-` : ''}${hash}${extension ? `.${extension}` : ''}`;
 };
 
