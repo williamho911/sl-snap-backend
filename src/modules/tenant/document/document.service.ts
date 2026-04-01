@@ -466,7 +466,7 @@ export class DocumentService {
     }
 
     // Cancel any active processing job before deletion
-    if (document.status === 'processing') {
+    if (document.status === DocumentStatusEnum.PROCESSING) {
       try {
         const classifierForCancel =
           await this.documentClassifierRepository.findOne({
