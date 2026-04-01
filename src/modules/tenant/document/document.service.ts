@@ -466,19 +466,18 @@ export class DocumentService {
       throw new Error(`Document with ID ${params.documentId} not found`);
     }
 
+    // Fetch classifier once — used for both job cancellation and dataset cleanup
+    const classifier = await this.documentClassifierRepository.findOne({
+      where: { documentId: params.documentId },
+    });
+
     // Cancel any active processing job before deletion
-    if (document.status === DocumentStatusEnum.PROCESSING) {
+    if (document.status === DocumentStatusEnum.PROCESSING && classifier?.taskId) {
       try {
-        const classifierForCancel =
-          await this.documentClassifierRepository.findOne({
-            where: { documentId: params.documentId },
-          });
-        if (classifierForCancel?.taskId) {
-          await this.classifierService.cancelJob(classifierForCancel.taskId);
-          this.logger.log(
-            `✅ Job cancelled before deletion: ${classifierForCancel.taskId}`,
-          );
-        }
+        await this.classifierService.cancelJob(classifier.taskId);
+        this.logger.log(
+          `✅ Job cancelled before deletion: ${classifier.taskId}`,
+        );
       } catch (error) {
         this.logger.warn(
           `⚠️ Failed to cancel job before deletion (proceeding anyway): ${error}`,
@@ -489,11 +488,6 @@ export class DocumentService {
     // Soft-delete the document (sets deletedAt via TypeORM @DeleteDateColumn)
     await this.documentRepository.softRemove(document);
     this.logger.log(`✅ Document soft-deleted: ${params.documentId}`);
-
-    // If there's a classifier with a dataset identifier, delete from classifier service
-    const classifier = await this.documentClassifierRepository.findOne({
-      where: { documentId: params.documentId },
-    });
 
     let classifierResult = null;
     if (classifier?.documentKey) {
