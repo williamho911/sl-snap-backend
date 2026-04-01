@@ -10,6 +10,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
 import { json, urlencoded } from 'express';
+import { MulterExceptionFilter } from './filters/multer-exception.filter';
 import {
   ClassSerializerInterceptor,
   HttpStatus,
@@ -59,6 +60,8 @@ export async function bootstrap(): Promise<NestExpressApplication> {
   //   new HttpExceptionFilter(reflector),
   //   new QueryFailedFilter(reflector),
   // );
+
+  app.useGlobalFilters(new MulterExceptionFilter());
 
   app.useGlobalInterceptors(
     new ClassSerializerInterceptor(reflector),

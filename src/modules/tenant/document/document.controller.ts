@@ -256,7 +256,7 @@ export class DocumentController {
   @Post('/:fileUUID')
   @Roles(RoleName.Superuser, RoleName.UserAdmin)
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(FilesInterceptor('files', 5, { limits: { fileSize: 25 * 1024 * 1024 } }))
   @ApiBody({ type: DocumentUploadPayload })
   async create(
     @UploadedFiles() files: File[],
