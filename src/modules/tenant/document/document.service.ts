@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
   Inject,
   Injectable,
@@ -464,6 +465,26 @@ export class DocumentService {
       throw new Error(`Document with ID ${params.documentId} not found`);
     }
 
+    // Cancel any active processing job before deletion
+    if (document.status === 'processing') {
+      try {
+        const classifierForCancel =
+          await this.documentClassifierRepository.findOne({
+            where: { documentId: params.documentId },
+          });
+        if (classifierForCancel?.taskId) {
+          await this.classifierService.cancelJob(classifierForCancel.taskId);
+          this.logger.log(
+            `✅ Job cancelled before deletion: ${classifierForCancel.taskId}`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `⚠️ Failed to cancel job before deletion (proceeding anyway): ${error}`,
+        );
+      }
+    }
+
     // Soft-delete the document (sets deletedAt via TypeORM @DeleteDateColumn)
     await this.documentRepository.softRemove(document);
     this.logger.log(`✅ Document soft-deleted: ${params.documentId}`);
@@ -543,7 +564,7 @@ export class DocumentService {
         });
 
       if (existingClassifier) {
-        throw new Error(
+        throw new ConflictException(
           `Document classifier already exists for document ${params.documentId}`,
         );
       }
@@ -760,6 +781,11 @@ export class DocumentService {
       };
     } catch (error) {
       this.logger.error('❌ Document classifier creation failed:', error);
+
+      // Re-throw NestJS HTTP exceptions as-is (e.g. ConflictException)
+      if (error instanceof ConflictException) {
+        throw error;
+      }
 
       // Re-throw with context
       if (error instanceof Error) {
