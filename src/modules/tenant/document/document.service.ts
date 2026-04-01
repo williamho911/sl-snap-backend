@@ -48,10 +48,10 @@ export const sanitizeFileName = (fileName: string) => {
 
 export const hashFileName = (fileName: string, includeHash = true) => {
   const [name, extension] = sanitizeFileName(fileName).split(fileNameRegex);
-  const hash = uuidv4();
 
-  if (!includeHash)
-    return `${name || ''}${extension ? `.${extension}` : ''}`;
+  if (!includeHash) return `${name || ''}${extension ? `.${extension}` : ''}`;
+
+  const hash = uuidv4();
   return `${name ? `${name}-` : ''}${hash}${extension ? `.${extension}` : ''}`;
 };
 
@@ -670,21 +670,30 @@ export class DocumentService {
       let tenantIdForDeduction = '';
       let subscriptionIdForDeduction = '';
       try {
-        const { getPublicConnection } = await import('../../tenancy/tenancy.utils');
+        const { getPublicConnection } = await import(
+          '../../tenancy/tenancy.utils'
+        );
         const { Tenant } = await import('../../public/tenants/tenant.entity');
         const conn = await getPublicConnection();
         const tenantRepo = conn.getRepository(Tenant);
         const tenantSlug = ContextProvider.getTenantNameSpace();
         const tenant = await tenantRepo
           .createQueryBuilder('tenant')
-          .leftJoinAndSelect('tenant.subscriptions', 'subscription', 'subscription.isActive = true')
+          .leftJoinAndSelect(
+            'tenant.subscriptions',
+            'subscription',
+            'subscription.isActive = true',
+          )
           .orderBy('subscription.createdAt', 'DESC')
           .andWhere('tenant.slug = :tenantSlug', { tenantSlug })
           .getOne();
         tenantIdForDeduction = tenant?.id || '';
         subscriptionIdForDeduction = tenant?.subscriptions?.[0]?.id || '';
       } catch (error) {
-        this.logger.warn('Could not resolve tenant/subscription for token tracking:', error);
+        this.logger.warn(
+          'Could not resolve tenant/subscription for token tracking:',
+          error,
+        );
       }
 
       const classificationResult =
@@ -813,7 +822,8 @@ export class DocumentService {
         const currentDoc = await this.documentRepository.findOne({
           where: { id: params.documentId },
         });
-        const alreadyCompleted = currentDoc?.status === DocumentStatusEnum.COMPLETED;
+        const alreadyCompleted =
+          currentDoc?.status === DocumentStatusEnum.COMPLETED;
 
         if (!alreadyCompleted) {
           this.logger.log(
