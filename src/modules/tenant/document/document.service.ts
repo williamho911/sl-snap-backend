@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  HttpException,
 } from '@nestjs/common';
 import { FileStorageService } from '../../../shared/services/file-storage.service';
 import { ApiConfigService } from '../../../shared/services/api-config.service';
@@ -783,7 +784,7 @@ export class DocumentService {
       this.logger.error('❌ Document classifier creation failed:', error);
 
       // Re-throw NestJS HTTP exceptions as-is (e.g. ConflictException)
-      if (error instanceof ConflictException) {
+      if (error instanceof HttpException) {
         throw error;
       }
 
