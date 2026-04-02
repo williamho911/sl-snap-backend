@@ -32,12 +32,9 @@ export class AmaController {
   ) {}
 
   private async assertDatasetApproved(datasetName: string): Promise<void> {
-    const approved =
-      await this.documentService.getApprovedDatasetIdentifiers();
+    const approved = await this.documentService.getApprovedDatasetIdentifiers();
     if (!approved.includes(datasetName)) {
-      throw new ForbiddenException(
-        `Dataset "${datasetName}" is not approved`,
-      );
+      throw new ForbiddenException(`Dataset "${datasetName}" is not approved`);
     }
   }
 
@@ -245,7 +242,15 @@ export class AmaController {
   async lookupUIDs(
     @Body() request: { uids: string[]; dataset: string },
   ): Promise<any> {
-    await this.assertDatasetApproved(request.dataset);
+    const approvedIdentifiers =
+      await this.documentService.getApprovedDatasetIdentifiers();
+    if (request.dataset) {
+      if (!approvedIdentifiers.includes(request.dataset)) {
+        throw new ForbiddenException(
+          `Dataset "${request.dataset}" is not approved`,
+        );
+      }
+    }
     return this.classifierService.lookupUIDs(request.uids, request.dataset);
   }
 
