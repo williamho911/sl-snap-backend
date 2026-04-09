@@ -840,11 +840,14 @@ export class DocumentService {
         )
       ) {
         // Check if we already processed this completion (idempotency)
+        // Also skip if the document has already been reviewed (approved/rejected)
         const currentDoc = await this.documentRepository.findOne({
           where: { id: params.documentId },
         });
         const alreadyCompleted =
-          currentDoc?.status === DocumentStatusEnum.COMPLETED;
+          currentDoc?.status === DocumentStatusEnum.COMPLETED ||
+          currentDoc?.status === DocumentStatusEnum.APPROVED ||
+          currentDoc?.status === DocumentStatusEnum.REJECTED;
 
         if (!alreadyCompleted) {
           this.logger.log(
@@ -868,13 +871,19 @@ export class DocumentService {
         jobResults.status &&
         ['REVOKED', 'CANCELLED'].includes(jobResults.status.toUpperCase())
       ) {
-        this.logger.log(
-          `Job was cancelled, updating document status to CANCELLED`,
-        );
+        // Skip if document has already been reviewed
+        if (
+          currentDoc?.status !== DocumentStatusEnum.APPROVED &&
+          currentDoc?.status !== DocumentStatusEnum.REJECTED
+        ) {
+          this.logger.log(
+            `Job was cancelled, updating document status to CANCELLED`,
+          );
 
-        await this.documentRepository.update(params.documentId, {
-          status: DocumentStatusEnum.CANCELLED,
-        });
+          await this.documentRepository.update(params.documentId, {
+            status: DocumentStatusEnum.CANCELLED,
+          });
+        }
       }
 
       // Step 4: Return combined information
