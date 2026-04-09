@@ -833,6 +833,11 @@ export class DocumentService {
       this.logger.log('✅ Job results retrieved successfully');
 
       // Step 3: Sync document status based on job status
+      // Fetch current document status once — used by both SUCCESS and CANCELLED branches
+      const currentDoc = await this.documentRepository.findOne({
+        where: { id: params.documentId },
+      });
+
       if (
         jobResults.status &&
         ['SUCCESS', 'COMPLETED', 'FINISHED'].includes(
@@ -841,9 +846,6 @@ export class DocumentService {
       ) {
         // Check if we already processed this completion (idempotency)
         // Also skip if the document has already been reviewed (approved/rejected)
-        const currentDoc = await this.documentRepository.findOne({
-          where: { id: params.documentId },
-        });
         const alreadyCompleted =
           currentDoc?.status === DocumentStatusEnum.COMPLETED ||
           currentDoc?.status === DocumentStatusEnum.APPROVED ||
