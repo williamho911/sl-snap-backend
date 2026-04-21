@@ -15,6 +15,26 @@ import { CreateClassifierTemplateDto } from './dto/CreateClassifierTemplate.dto'
 import { UpdateClassifierTemplateDto } from './dto/UpdateClassifierTemplate.dto';
 import { GetClassifierTemplateListDto } from './dto/GetClassifierTemplateList.dto';
 
+/**
+ * Strip surrounding whitespace from each config entry's `name` field.
+ *
+ * Names round-trip into `datasets.filter_options` on the classifier side and
+ * are sent back as OpenSearch `term` filters. Trailing tabs/spaces cause those
+ * queries to miss cleanly-indexed rows and surface as spurious "No data
+ * available" in the UI. Normalize on write so the template stays the canonical
+ * source.
+ */
+function normalizeConfig<T extends { name: string } | undefined>(
+  config: T[] | undefined,
+): T[] | undefined {
+  if (!Array.isArray(config)) return config;
+  return config.map((item) =>
+    item && typeof item.name === 'string'
+      ? { ...item, name: item.name.trim() }
+      : item,
+  );
+}
+
 @Injectable()
 export class ClassifierTemplateService {
   private readonly logger = new Logger(ClassifierTemplateService.name);
@@ -57,9 +77,9 @@ export class ClassifierTemplateService {
     const templateToCreate = {
       templateName: templateData.templateName,
       description: templateData.description,
-      sentimentConfig: templateData.sentimentConfig,
-      categoryConfig: templateData.categoryConfig,
-      productConfig: templateData.productConfig,
+      sentimentConfig: normalizeConfig(templateData.sentimentConfig),
+      categoryConfig: normalizeConfig(templateData.categoryConfig),
+      productConfig: normalizeConfig(templateData.productConfig),
       sentimentPromptConfig: templateData.sentimentPromptConfig,
       categoryPromptConfig: templateData.categoryPromptConfig,
       productPromptConfig: templateData.productPromptConfig,
@@ -247,15 +267,15 @@ export class ClassifierTemplateService {
     // Update configurations if provided
     if (updateData.sentimentConfig !== undefined) {
       console.log('🔄 SERVICE: Updating sentimentConfig:', JSON.stringify(updateData.sentimentConfig, null, 2));
-      template.sentimentConfig = updateData.sentimentConfig;
+      template.sentimentConfig = normalizeConfig(updateData.sentimentConfig);
     }
     if (updateData.categoryConfig !== undefined) {
       console.log('🔄 SERVICE: Updating categoryConfig:', JSON.stringify(updateData.categoryConfig, null, 2));
-      template.categoryConfig = updateData.categoryConfig;
+      template.categoryConfig = normalizeConfig(updateData.categoryConfig);
     }
     if (updateData.productConfig !== undefined) {
       console.log('🔄 SERVICE: Updating productConfig:', JSON.stringify(updateData.productConfig, null, 2));
-      template.productConfig = updateData.productConfig;
+      template.productConfig = normalizeConfig(updateData.productConfig);
     }
     if (updateData.sentimentPromptConfig !== undefined) {
       template.sentimentPromptConfig = updateData.sentimentPromptConfig;
