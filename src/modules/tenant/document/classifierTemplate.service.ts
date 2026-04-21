@@ -398,6 +398,8 @@ export class ClassifierTemplateService {
       ? `\n${promptConfig.priority.trim()}`
       : '';
 
+    const allowedSentiments = sentiments.map((s) => s.name).join(', ');
+
     return `<Introduction>
 ${introduction}
 </Introduction>
@@ -409,6 +411,9 @@ Return a JSON list with the following fields:
 - uid: Unique identifier
 - sentiment_scores: A dictionary with keys for each sentiment above, each mapped to a score between 0 and 1 (1 = 100% confidence)
 - main_sentiment: The sentiment with the highest score
+
+STRICT LABEL CONSTRAINT: The "main_sentiment" value and all "sentiment_scores" keys MUST be exactly one of: [${allowedSentiments}].
+Use the exact spelling, casing, and language as listed above. Do not translate, rephrase, abbreviate, or create new labels.
 
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
 </Formatted JSON Output>
@@ -456,6 +461,8 @@ Using the classification framework outlined above, please analyze each entry in 
       ? `\n${promptConfig.priority.trim()}`
       : '';
 
+    const allowedCategories = categories.map((c) => c.name).join(', ');
+
     return `<Introduction>
 ${introduction}
 </Introduction>
@@ -467,6 +474,9 @@ Return a JSON list with the following fields:
 - uid: Unique identifier
 - category_id: The 1-based index of the matched category
 - category_name: The name of the matched category
+
+STRICT LABEL CONSTRAINT: The "category_name" MUST be exactly one of: [${allowedCategories}].
+Use the exact spelling, casing, and language as listed above. Do not translate, rephrase, combine with sub-categories, or create new labels.
 
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
 </Formatted JSON Output>
@@ -514,6 +524,8 @@ Using the classification framework outlined above, please analyze each entry in 
       ? `\n${promptConfig.priority.trim()}`
       : '';
 
+    const allowedProducts = products.map((p) => p.name).join(', ');
+
     return `<Introduction>
 ${introduction}
 </Introduction>
@@ -525,6 +537,9 @@ Return a JSON list with the following fields:
 - uid: Unique identifier
 - product_id: The 1-based index of the matched product
 - product_name: The name of the matched product
+
+STRICT LABEL CONSTRAINT: The "product_name" MUST be exactly one of: [${allowedProducts}].
+Use the exact spelling, casing, and language as listed above. Do not translate, rephrase, append sub-categories, or create new labels.
 
 IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
