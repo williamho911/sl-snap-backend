@@ -109,3 +109,6 @@ pgdata
 
 # macOS resource fork files
 ._*
+
+# NestJS CLI plugin — auto-generated at build time
+src/metadata.ts

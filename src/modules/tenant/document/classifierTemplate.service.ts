@@ -24,9 +24,10 @@ import { GetClassifierTemplateListDto } from './dto/GetClassifierTemplateList.dt
  * available" in the UI. Normalize on write so the template stays the canonical
  * source.
  */
-function normalizeConfig<T extends { name: string } | undefined>(
-  config: T[] | undefined,
-): T[] | undefined {
+function normalizeConfig(config: ClassifierConfig[]): ClassifierConfig[];
+function normalizeConfig(
+  config: ClassifierConfig[] | undefined,
+): ClassifierConfig[] | undefined {
   if (!Array.isArray(config)) return config;
   return config.map((item) =>
     item && typeof item.name === 'string'
