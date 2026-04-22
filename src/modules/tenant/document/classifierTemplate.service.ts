@@ -36,6 +36,10 @@ function normalizeConfig(
   );
 }
 
+function sanitizeForXmlTag(name: string): string {
+  return name.replace(/[<>&/"']/g, '').trim();
+}
+
 @Injectable()
 export class ClassifierTemplateService {
   private readonly logger = new Logger(ClassifierTemplateService.name);
@@ -373,7 +377,7 @@ export class ClassifierTemplateService {
     const labelDefinitions = sentiments
       .map(
         (sent) =>
-          `<${sent.name} Sentiment Definition>\n${sent.description}\n</${sent.name} Sentiment Definition>`,
+          `<${sanitizeForXmlTag(sent.name)} Sentiment Definition>\n${sent.description}\n</${sanitizeForXmlTag(sent.name)} Sentiment Definition>`,
       )
       .join('\n\n');
 
@@ -436,7 +440,7 @@ Using the classification framework outlined above, please analyze each entry in 
     const labelDefinitions = categories
       .map(
         (cat) =>
-          `<${cat.name} Category Definition>\n${cat.description}\n</${cat.name} Category Definition>`,
+          `<${sanitizeForXmlTag(cat.name)} Category Definition>\n${cat.description}\n</${sanitizeForXmlTag(cat.name)} Category Definition>`,
       )
       .join('\n\n');
 
@@ -499,7 +503,7 @@ Using the classification framework outlined above, please analyze each entry in 
     const labelDefinitions = products
       .map(
         (prod) =>
-          `<${prod.name} Product Definition>\n${prod.description}\n</${prod.name} Product Definition>`,
+          `<${sanitizeForXmlTag(prod.name)} Product Definition>\n${prod.description}\n</${sanitizeForXmlTag(prod.name)} Product Definition>`,
       )
       .join('\n\n');
 
